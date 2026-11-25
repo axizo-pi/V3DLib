@@ -1,34 +1,11 @@
 #
 # Before using make, you need to create the file dependencies:
 #
-# > script/gen.sh
+#     > script/gen.sh
 #
-#==============================================================================
-# NOTES
-# =====
+# Or, using the makefile: 
 #
-# * valgrind goes into a fit when used on `runTests`:
-# 
-#    --8346-- WARNING: Serious error when reading debug info
-#    --8346-- When reading debug info from /lib/arm-linux-gnueabihf/ld-2.28.so:
-#    --8346-- Ignoring non-Dwarf2/3/4 block in .debug_info
-#    --8346-- WARNING: Serious error when reading debug info
-#    --8346-- When reading debug info from /lib/arm-linux-gnueabihf/ld-2.28.so:
-#    --8346-- Last block truncated in .debug_info; ignoring
-#    ==8346== Conditional jump or move depends on uninitialised value(s)
-#    ==8346==    at 0x401A5D0: index (in /lib/arm-linux-gnueabihf/ld-2.28.so)
-#    ...
-#
-#  This has to do with valgrind not being able to read compressed debug info.
-#  Note that this happens in system libraries.
-#
-#  Tried countering this with compiler options:
-#
-#  * -Wa,--nocompress-debug-sections -Wl,--compress-debug-sections=none
-#  * -gz=none
-#
-#  ...with no effect. This is somewhat logical, the system libraries are
-#  pre-compiled.
+#     > make gen
 #
 ###############################################################################
 

@@ -1,0 +1,3 @@
+[submodule "sub/Global"]
+	path = sub/Global
+	url = ssh://backup/home/git_masters/Global
