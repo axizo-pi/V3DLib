@@ -556,7 +556,6 @@ void init() {
 
   s_sphere_hit.reset(new BaseKernel(compile(sphere_hit_kernel, settings)));
   to_file("sphere_hit_kernel.txt", s_sphere_hit->dump());
-  to_file("sphere_compile_data.txt", s_sphere_hit->dump_compile_data());
 
   timers.stop("kernel::init()");
 }

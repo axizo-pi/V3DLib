@@ -6,7 +6,6 @@
 #include "Support/basics.h"
 #include "Support/Platform.h"
 #include "Target/Subst.h"
-#include "Common/CompileData.h"
 #include "Optimizations.h"
 #include "UseDef.h"
 #include "Support/Helpers.h"  // contains()
@@ -205,12 +204,6 @@ void Liveness::compute(Instr::List const &instrs, bool do_accumulators) {
   assert(instrs.size() == size());
   m_reg_usage.set_live(*this);
   m_reg_usage.check();
-
-#ifdef OUTPUT_COMPILEDATA
-  // Compile data only outputted for full liveness (not acc's)
-  compile_data.reg_usage_dump = m_reg_usage.dump();
-  compile_data.liveness_dump = dump();
-#endif // OUTPUT_COMPILEDATA
 }
 
 
@@ -295,19 +288,11 @@ void Liveness::optimize(Instr::List &instrs, int numVars) {
     live.compute(instrs);
   }
 
-#ifdef OUTPUT_COMPILEDATA
-  compile_data.target_code_after_immediates = instrs.dump();
-#endif // OUTPUT_COMPILEDATA
-
   //
   // vc7 has no general purpose accumulators, don't bother replacing variables with them
   //
   if (!Platform::compile::for_vc7()) {
     int prev_count_skips = count_skips(instrs);
-
-#ifdef OUTPUT_COMPILEDATA
-    compile_data.num_accs_introduced =
-#endif // OUTPUT_COMPILEDATA
     introduceAccum(live, instrs);
 
     assertq(prev_count_skips == count_skips(instrs), "SKIP count changed after introduceAccum()");
@@ -316,10 +301,6 @@ void Liveness::optimize(Instr::List &instrs, int numVars) {
   // Times for following (now) insignificant
   instrs = remove_skips(instrs);
   assertq(count_skips(instrs) == 0, "optimize(): SKIPs detected in instruction list after cleanup");
-
-#ifdef OUTPUT_COMPILEDATA
-  compile_data.target_code_before_liveness = instrs.dump();
-#endif // OUTPUT_COMPILEDATA
 }
 
 

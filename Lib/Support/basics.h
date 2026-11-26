@@ -1,7 +1,9 @@
 #ifndef _V3DLIB_SUPPORT_BASICS_H
 #define _V3DLIB_SUPPORT_BASICS_H
 #include "global/global.h"
-#include <stdint.h>
+//#include "global.h"
+//#include <stdint.h>
+//#include <cstring>
 
 using namespace Log;
 

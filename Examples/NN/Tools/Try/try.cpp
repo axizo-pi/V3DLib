@@ -4,9 +4,7 @@
 #include <activation.h>
 #include <utils.h>       // from nnetcpp tests
 #include "rnn_data.h"    // NOTE: this and cpp file copied from RNN
-#include "global/Log.h"  // this and next from V3DLib
-#include "global/debug.h"
-#include "global/string.h"
+#include "gglobal.h"
 #include <string>        // globals
 #include <iostream>
 

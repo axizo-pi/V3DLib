@@ -86,10 +86,6 @@ public:
 
   std::string compile_info() const;
 
-#ifdef OUTPUT_COMPILEDATA
-  std::string dump_compile_data();
-#endif // OUTPUT_COMPILEDATA
-
   bool has_errors() const;
   std::string info() const;
   static int qpu_call_count();

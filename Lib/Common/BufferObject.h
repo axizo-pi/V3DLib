@@ -4,7 +4,6 @@
 // therefore a great place for global includes.
 #include "defines.h"
 #include "Support/HeapManager.h"
-#include <stdint.h>
 
 
 namespace V3DLib {

@@ -1,6 +1,5 @@
 #include "RegAlloc.h"
 #include "Support/basics.h"
-#include "Common/CompileData.h"
 
 namespace V3DLib {
 namespace {
@@ -200,10 +199,6 @@ void regAlloc(Instr::List &instrs) {
     }
   }
   
-#ifdef OUTPUT_COMPILEDATA
-  compile_data.allocated_registers_dump = live.reg_usage().dump();
-#endif // OUTPUT_COMPILEDATA
-
   // Step 4 - Apply the allocation to the code
   allocate_registers(instrs, live.reg_usage());
 

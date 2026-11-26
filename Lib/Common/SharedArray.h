@@ -2,7 +2,7 @@
 #define _V3DLIB_COMMON_SHAREDARRAY_H_
 #include "BufferObject.h"
 #include "Support/basics.h"
-#include <cstring>             // memcpy
+//#include <cstring>             // memcpy
 
 namespace V3DLib {
 

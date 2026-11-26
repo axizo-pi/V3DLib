@@ -1,9 +1,6 @@
 #include "Compile.h"
 #include "Source/Lang.h"         // comment()
 #include "Support/Platform.h"
-#ifdef OUTPUT_COMPILEDATA
-#include "Common/CompileData.h"
-#endif // OUTPUT_COMPILEDATA
 #include <sstream>
 #include <iomanip>
 
@@ -13,9 +10,6 @@ using ::operator<<;  // C++ weirdness
 
 Compile::Compile() {
   m_code_struct = new CodeStruct;
-#ifdef OUTPUT_COMPILEDATA
-  m_compile_data = new CompileData;
-#endif // OUTPUT_COMPILEDATA
 }
 
 
@@ -27,9 +21,6 @@ Compile::Compile() {
 Compile::~Compile() {
   //warn << "Called Compile base dtor";
   delete m_code_struct;
-#ifdef OUTPUT_COMPILEDATA
-  delete m_compile_data;
-#endif // OUTPUT_COMPILEDATA
 }
 
 
@@ -76,10 +67,6 @@ void Compile::compile(std::function<void()> create_ast) {
     if (e_msg.compare(0, 5, "ERROR") == 0) {
       m_errors << msg;
     } else {
-#ifdef OUTPUT_COMPILEDATA
-      delete m_compile_data;
-      m_compile_data = new CompileData(compile_data);
-#endif // OUTPUT_COMPILEDATA
       throw;  // Must be a fatal()
     }
   } catch (std::runtime_error const &e) {
@@ -92,11 +79,6 @@ void Compile::compile(std::function<void()> create_ast) {
   }
 
   handle_errors();
-
-#ifdef OUTPUT_COMPILEDATA
-  delete m_compile_data;
-  m_compile_data = new CompileData(compile_data);
-#endif // OUTPUT_COMPILEDATA
 }
 
 
@@ -111,10 +93,6 @@ void Compile::init_compile() {
   VarGen::reset();
   resetFreshLabelGen();
 
-#ifdef OUTPUT_COMPILEDATA
-  compile_data.clear();
-#endif // OUTPUT_COMPILEDATA
-
   // Initialize reserved general-purpose variables.
   // Assignment to Int are required; unit tests fail otherwise.
   Int qpuId    = getUniformInt();  comment("QPU id");
@@ -128,9 +106,6 @@ std::string Compile::compile_info() const {
   std::string ret;
 
   ret << "  compile num generated variables: " << numVars() << "\n"
-#ifdef OUTPUT_COMPILEDATA
-      << "  num accs introduced            : " << numAccs() << "\n"
-#endif // OUTPUT_COMPILEDATA
       << "  num compile errors             : " << m_errors.size();
 
   return ret;
@@ -197,32 +172,6 @@ std::string Compile::dump() {
 }
 
 
-#ifdef OUTPUT_COMPILEDATA
-
-std::string Compile::dump_compile_data() const {
-  std::string ret;
-  assert(m_compile_data != nullptr);
-  ret = m_compile_data->dump();
-
-  // vc7 has no accumulators, don't display
-  if (!Platform::compile::for_vc7()) {
-    ret << ::title("ACC usage")
-        << " - This is for final Target source.\n"
-        << " - Index is line number, digits are accumulator indexes.\n";
-
-    if (Platform::compile::for_vc6()) {
-      ret  << " - vc6: The load immediate instruction can potentially also use acc 0 and 1.\n"
-           << "   Logic requires that these acc's are always flagged.\n";
-    }
-
-    ret << "\n"
-        << code_struct().m_targetCode.dump_acc_usage();
-  }
-
-  return ret;
-}
-
-
 std::string Compile::dump_kernel_hex() {
   assert(!has_errors());
   assert(m_code_struct != nullptr);
@@ -250,13 +199,5 @@ std::string Compile::dump_kernel_hex() {
 
   return ret.str();
 }
-
-
-int Compile::numAccs() const {
-  assert(m_compile_data != nullptr);
-  return m_compile_data->num_accs_introduced;
-}
-
-#endif // OUTPUT_COMPILEDATA
 
 }  // namespace V3DLib

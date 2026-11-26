@@ -1,9 +1,4 @@
 #include "bmp.h"
-#include "global/Log.h"
-#include <cassert>
-#include <cstdio>
-
-using namespace Log;
 
 Image::Image(int width, int height) : m_width(width), m_height(height), m_img(width, height) {
   assert(width > 0);

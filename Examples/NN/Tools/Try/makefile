@@ -10,12 +10,14 @@ INCLUDES = \
 -I ../eigen3/        \
 -I ../nnetcpp/src    \
 -I ../nnetcpp/tests/ \
--I $(V3DLIB)/Lib/
+-I $(V3DLIB)/Lib/    \
+-I $(V3DLIB)/sub/Global/src/
 #$(info INCLUDES: $(INCLUDES))
 
 LIBS = \
 ../nnetcpp/obj/bin/libnnetcpp.a \
-$(V3DLIB)/obj/debug/libv3dlib.a
+$(V3DLIB)/obj/debug/libv3dlib.a \
+$(V3DLIB)/sub/Global/obj/debug/libGlobal.a
 
 TARGET=$(BINDIR)/try
 

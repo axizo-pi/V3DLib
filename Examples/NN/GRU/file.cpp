@@ -1,5 +1,5 @@
 #include "file.h"
-#include "global/global.h"
+#include "global.h"
 #include <fstream>
 
 using namespace Eigen;

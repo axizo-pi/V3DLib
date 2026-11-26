@@ -1,8 +1,12 @@
 #include "Platform.h"
+//#include <cstring>
 #include "basics.h"
-#include <string.h>  // strstr()
+#include "string.h"
 #include <fstream>
 #include <memory>
+
+//#include <string.h>  // strstr()
+//using namespace std;
 
 namespace V3DLib {
 namespace Platform {
@@ -110,7 +114,8 @@ bool get_chip_version(std::string &model, std::string &revision) {
   auto read_field = [] (std::string const &line, std::string label) -> std::string {
     std::string ret;
 
-    if (strstr(line.c_str(), label.c_str()) == nullptr) return ret;
+    //if (strstr(line.c_str(), label.c_str()) == nullptr) return ret;
+    if (!string::contains(line, label)) return ret;
 
     size_t pos = line.find(": ");
     assert(pos != line.npos);

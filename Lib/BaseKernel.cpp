@@ -325,13 +325,6 @@ std::string BaseKernel::compile_info() const {
 }
 
 
-#ifdef OUTPUT_COMPILEDATA
-std::string BaseKernel::dump_compile_data() {
-  return compile().dump_compile_data();
-}
-#endif // OUTPUT_COMPILEDATA
-
-
 std::string BaseKernel::info() const {
   std::string ret;
 

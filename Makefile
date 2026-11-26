@@ -66,19 +66,33 @@ init:
 #@./script/detect_tabs.sh   - This is for github, which has awkward tabs for displaying source code
 
 #
-# Targets for static library
+# Target for static library
 #
-
+#$(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB) $(GLOBAL_LIB)
 $(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB)
 	@echo Creating $@
 	@ar rcs $@ $^
 
+
+#
+# Target for external libs
+#
+# These are put here instead of config.mak, because they
+# otherwise interfere with the target order of subprojects
+# (i.e. 'make all' should be first)
+#
 $(MESA_LIB):
 	cd extern/mesa && make compile
 
 $(VCSM_LIB):
 	cd extern/userland/ && make
 
+$(GLOBAL_LIB):
+	cd sub/Global/ && make all
+
+#
+# Target for Tool apps
+#
 $(OBJDIR)/bin/%: $(OBJDIR)/Tools/%.o $(V3DLIB) $(LIB_DEPEND)
 	@echo Linking $@...
 	@mkdir -p $(@D)

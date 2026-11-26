@@ -4,8 +4,6 @@
 #ifndef V3DLIB_DEFINES_H
 #define V3DLIB_DEFINES_H
 
-#define OUTPUT_COMPILEDATA
-
 //
 // Enable following to allow v3d instructions (Source and Target)
 // for the interpreter and emulator.

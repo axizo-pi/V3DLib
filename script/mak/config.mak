@@ -7,6 +7,9 @@ ROOT=$(BASE)/Lib
 # Object directory
 OBJDIR := ${BASE}/obj
 
+#
+# External projects
+#
 USERLAND_DIR=$(BASE)/extern/userland/build/lib
 MESA_LIB=$(BASE)/obj/mesa/bin/libmesa.a
 VCSM_LIB=$(USERLAND_DIR)/libvcsm.a
@@ -29,7 +32,24 @@ LIB_EXTERN+= \
  -l bcm_host
 
 
-# NOTE: Last items after single \ required in mesa lib include files
+#
+# Subproject Global
+#
+# For the time being, use DEBUG version
+#
+GLOBAL_DIR=$(BASE)/sub/Global/obj/debug
+
+GLOBAL_LIB=$(GLOBAL_DIR)/libGlobal.a
+
+LIB_DEPEND += ${GLOBAL_LIB}
+
+INCLUDE_EXTERN+=\
+ -I $(BASE)/sub/Global/src \
+
+LIB_EXTERN+= -L $(GLOBAL_DIR) -l Global
+#$(info $(LIB_EXTERN))
+
+
 
 #
 # -I is for access to bcm functionality

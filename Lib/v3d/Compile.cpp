@@ -699,11 +699,7 @@ void Compile::encode() {
   }
 #endif // DEBUG
 
-#ifdef OUTPUT_COMPILEDATA
-  compile_data.num_instructions_combined += Combine::optimize(instructions);
-#else  
   Combine::optimize(instructions);
-#endif // OUTPUT_COMPILEDATA
 
   removeLabels(instructions);
 

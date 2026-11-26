@@ -1,6 +1,5 @@
 #ifndef _V3DLIB_SUPPORT_HEAPMANAGER_H_
 #define _V3DLIB_SUPPORT_HEAPMANAGER_H_
-#include <stdint.h>
 #include <string>
 #include <vector>
 

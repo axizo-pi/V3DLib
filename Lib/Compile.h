@@ -1,17 +1,11 @@
 #ifndef _V3DLIB_COMPILE_H
 #define _V3DLIB_COMPILE_H
 #include "CodeStruct.h"
-#include "Common/CompileData.h"
 #include "Common/Seq.h"           // IntList
 #include "Support/VCType.h"
 #include <functional>
 
 namespace V3DLib {
-
-// Forward declaration(s)
-#ifdef OUTPUT_COMPILEDATA
-class CompileData;
-#endif // OUTPUT_COMPILEDATA
 
 /**
  * @brief Creation and storage of `VideoCore` code on all levels.
@@ -62,16 +56,6 @@ private:
   virtual void init_uniforms() {}
   virtual std::string emit_opcodes() { return ""; } 
   virtual std::string opcode(int index) { return "<NOT DONE YET>"; }
-
-#ifdef OUTPUT_COMPILEDATA
-public:  
-  std::string dump_compile_data() const;
-
-private:
-  CompileData *m_compile_data;
-
-  int numAccs() const;
-#endif // OUTPUT_COMPILEDATA
 };
 
 }  // namespace V3DLib
