@@ -423,7 +423,7 @@ std::string BaseKernel::generated_kernels() const {
 
 /**
  * @brief Generate the typelist
- .
+ *
  * With param `false`, this can be used for dump output.
  */
 std::string BaseKernel::dump_typelist(bool cpp_format) const {

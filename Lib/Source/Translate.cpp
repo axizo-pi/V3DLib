@@ -889,7 +889,8 @@ Instr::List varAssign(Var v, Expr::Ptr expr) {
  *
  * This is the entry point for source -> target translation.
  *
- * @param source Array of Source-level statements to translate to Target.
+ * @param target  Output parameter for Target instructions
+ * @param source  Array of Source-level statements to translate to Target
  */
 void encode_source(Instr::List &target, Stmt::Array const &source) {
   assert(target.empty());
