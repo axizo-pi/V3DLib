@@ -33,23 +33,9 @@ LIB_EXTERN+= \
 
 
 #
-# Subproject Global
+# Subproject(s)
 #
-# For the time being, use DEBUG version
-#
-GLOBAL_DIR=$(BASE)/sub/Global/obj/debug
-
-GLOBAL_LIB=$(GLOBAL_DIR)/libGlobal.a
-
-LIB_DEPEND += ${GLOBAL_LIB}
-
-INCLUDE_EXTERN+=\
- -I $(BASE)/sub/Global/src \
-
-LIB_EXTERN+= -L $(GLOBAL_DIR) -l Global
-#$(info $(LIB_EXTERN))
-
-
+-include ../../sub/mak/global.mak
 
 #
 # -I is for access to bcm functionality
@@ -74,8 +60,6 @@ CXX_FLAGS = \
  -D MESA_DEBUG=0 \
  -D HAVE_SECURE_GETENV \
  -D HAVE_STRUCT_TIMESPEC
-
-# -D OUTPUT_COMPILEDATA
 
 
 #
