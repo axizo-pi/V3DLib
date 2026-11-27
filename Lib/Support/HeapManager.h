@@ -1,5 +1,11 @@
 #ifndef _V3DLIB_SUPPORT_HEAPMANAGER_H_
 #define _V3DLIB_SUPPORT_HEAPMANAGER_H_
+//
+// This is the very first library include file to be handled,
+// therefore a good place for global includes.
+//
+#include "defines.h"
+#include <stdint.h>
 #include <string>
 #include <vector>
 
