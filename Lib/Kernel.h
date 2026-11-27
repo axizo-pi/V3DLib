@@ -62,7 +62,9 @@ void run_qpu_kernel(KernelType &kernel) {
 Git Notes
 ---------
 
-## Adding sub-projects
+Source: [Git Tools Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules)
+
+## Adding subprojects
 
 Following error:
 
@@ -75,6 +77,24 @@ Explicitly add the branch when initializing the subproject:
 
 - Note parameter `-b main`, which states the branch
 - I needed the `--force` parameter to override previous failed add. YMMV
+
+## Including subprojects
+
+I don't get it; it's possible to compile `V3DLib` **and** run the unit tests
+_without_ loading the subproject code (notably `Global`).
+Is the main git repo smart enough to load and compile the subprojects invisibly?
+
+It all works fine, but the subproject code is not present. Confused....
+
+To explicitly load the subproject:
+
+- In base dir of project:
+
+~~~
+> git submodule init
+> git submodule update
+~~~
+
 */
 
 namespace V3DLib {
