@@ -1,8 +1,5 @@
 #ifndef _V3DLIB_COMMON_BUFFEROBJECT_H_
 #define _V3DLIB_COMMON_BUFFEROBJECT_H_
-// This is the very first include file of the library to be compiled,
-// therefore a great place for global includes.
-#include "defines.h"
 #include "Support/HeapManager.h"
 
 
