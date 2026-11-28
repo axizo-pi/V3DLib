@@ -1,5 +1,17 @@
 #! /bin/bash
-######################################33
+#
+# NOT USED ANY MORE.
+# CmdParameter is now a subproject, not an external project.
+# This script kept for reference.
+#
+# Original use in init target of V3DLib Makefile:
+#
+#    init:
+#	     @./script/install.sh
+#      @mkdir -p $(OBJDIR)/bin 
+#
+#
+#############################################################
 
 # Expected version of CmdParameter
 expected_version=0.4.7

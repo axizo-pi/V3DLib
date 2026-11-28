@@ -15,7 +15,6 @@ MESA_LIB=$(BASE)/obj/mesa/bin/libmesa.a
 VCSM_LIB=$(USERLAND_DIR)/libvcsm.a
 
 INCLUDE_EXTERN+= \
- -I $(BASE)/../CmdParameter/Lib \
  -I $(BASE)/extern/bitmap
 
 LIB_EXTERN+= \
@@ -35,7 +34,10 @@ LIB_EXTERN+= \
 #
 # Subproject(s)
 #
--include ../../sub/mak/global.mak
+-include $(BASE)/sub/Global/mak/global.mak
+-include $(BASE)/sub/CmdParameter/mak/cmdparameter.mak
+#$(info INCLUDE_EXTERN: $(INCLUDE_EXTERN))
+$(info LIB_DEPEND: $(LIB_DEPEND))
 
 #
 # -I is for access to bcm functionality
@@ -86,15 +88,6 @@ else
   CXX_FLAGS += -DNDEBUG -s -Wno-unused-variable -Wno-unused-but-set-variable
   OBJDIR := $(OBJDIR)/release
 endif
-
-ifeq ($(DEBUG), 1)
-	LIB_EXTERN += -L ${BASE}/../CmdParameter/obj-debug -lCmdParameter
-	LIB_DEPEND += ${BASE}/../CmdParameter/obj-debug/libCmdParameter.a
-else
-	LIB_EXTERN += -L ${BASE}/../CmdParameter/obj -lCmdParameter
-	LIB_DEPEND += ${BASE}/../CmdParameter/obj/libCmdParameter.a
-endif
-
 
 INCLUDE_EXTERN+= \
  -I ${BASE}/extern/mesa/include \

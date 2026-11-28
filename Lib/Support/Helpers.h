@@ -1,6 +1,6 @@
 #ifndef _V3DLIB_SUPPORT_HELPERS_H_
 #define _V3DLIB_SUPPORT_HELPERS_H_
-#include "global/global.h"
+#include <gglobal.h>
 #include <string>
 #include <vector>
 

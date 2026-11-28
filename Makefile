@@ -59,7 +59,6 @@ clean:
 	@$(SUDO) rm -rf obj/debug obj/release obj/test
 
 init:
-	@./script/install.sh
 	@mkdir -p $(OBJDIR)/bin 
 
 # Part of init:

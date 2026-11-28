@@ -1,6 +1,6 @@
 #ifndef _V3DLIB_COMMON_STACK_H_
 #define _V3DLIB_COMMON_STACK_H_
-#include "global/Log.h"
+#include <Log.h>
 #include <memory>
 #include <functional>
 #include <utility>
