@@ -1,7 +1,7 @@
 #ifndef _TEST_SUPPORT_PROFILEOUTPUT_H
 #define _TEST_SUPPORT_PROFILEOUTPUT_H
-#include "global/Timer.h"
 #include "Support/Platform.h"
+#include <gglobal.h>
 #include <functional>
 
 class ProfileOutput {

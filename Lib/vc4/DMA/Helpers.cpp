@@ -1,5 +1,5 @@
 #include "Helpers.h"
-#include "global/debug.h"
+#include <debug.h>
 
 namespace V3DLib {
 namespace DMA {

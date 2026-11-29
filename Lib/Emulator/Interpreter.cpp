@@ -2,7 +2,6 @@
 #include "../CodeStruct.h"
 #include "EmuState.h"
 #include "Source/Stmt.h"
-#include "global/Timer.h"
 #include "Support/Platform.h"
 #include <algorithm>            // reverse()
 

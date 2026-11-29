@@ -5,7 +5,7 @@
 #include "DMA/LoadStore.h"
 #include "RegAlloc.h"
 #include "LibSettings.h"
-#include "global/debug.h"
+#include <debug.h>
 
 namespace V3DLib {
 namespace vc4 {

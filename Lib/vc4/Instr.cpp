@@ -1,6 +1,6 @@
 #include "Instr.h"
 #include "dump_instr.h"
-#include "global/helpers.h"  // load_file_vec()
+#include <ghelpers.h>   // load_file_vec()
 #include <filesystem>
 
 namespace fs = std::filesystem; // Alias for brevity

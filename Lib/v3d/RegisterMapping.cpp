@@ -17,7 +17,6 @@
 #include "RegisterMapping.h"
 #include "vc4/Mailbox.h"     // for mapmem()
 #include "Support/basics.h"
-#include "global/Log.h"
 #include "v3d.h"
 #include <stdio.h>
 #include <unistd.h>          // usleep

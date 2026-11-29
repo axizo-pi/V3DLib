@@ -1,6 +1,6 @@
 #include "MatrixAdapter.h"
-#include "global/debug.h"
-#include "global/basics.h"
+#include <debug.h>
+#include <basics.h>
 
 
 std::string MatrixAdapter::dump_dim() const {

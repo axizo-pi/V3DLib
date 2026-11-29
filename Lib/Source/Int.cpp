@@ -1,8 +1,8 @@
 #include "Int.h"
 #include "Lang.h"              // only for assign()!
 #include "Support/Platform.h"
-#include "global/debug.h"
 #include "Functions.h"         // operator/
+#include <debug.h>
 
 /** @defgroup SourceLanguage Source Language Operations.
  *

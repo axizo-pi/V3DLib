@@ -3,7 +3,7 @@
 #include "vc4/SourceTranslate.h"
 #include "v3d/SourceTranslate.h"
 #include "Target/instr/Mnemonics.h"
-#include "global/global.h"
+#include <gglobal.h>
 #include <memory>
 
 namespace {

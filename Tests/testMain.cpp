@@ -11,7 +11,7 @@
 //    > sudo ./obj/qpu-debug/bin/runTests -tce=*[matrix]*        // Exclude all tags in list
 //
 /////////////////////////////////////////////////////////////////////////////////////////////////////
-#include "global/global.h"
+#include <gglobal.h>
 
 //#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #define DOCTEST_CONFIG_IMPLEMENT

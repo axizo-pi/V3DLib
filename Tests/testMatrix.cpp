@@ -12,7 +12,6 @@
 #include "Kernels/Matrix.h"
 #include "support/matrix_support.h"
 #include "support/ProfileOutput.h"
-#include "global/Timer.h"
 #include <string>
 #include <iostream>
 

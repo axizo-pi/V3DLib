@@ -1,7 +1,6 @@
 #include "Encode.h"
 #include "Mnemonics.h"
 #include "Support/Platform.h"
-#include "global/global.h"
 
 namespace V3DLib {
 

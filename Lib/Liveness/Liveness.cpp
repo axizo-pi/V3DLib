@@ -9,7 +9,7 @@
 #include "Optimizations.h"
 #include "UseDef.h"
 #include "Support/Helpers.h"  // contains()
-#include "global/Timer.h"
+#include <Timer.h>
 #include <iostream>
 
 namespace V3DLib {
