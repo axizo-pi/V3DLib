@@ -37,7 +37,7 @@ LIB_EXTERN+= \
 -include $(BASE)/sub/Global/mak/global.mak
 -include $(BASE)/sub/CmdParameter/mak/cmdparameter.mak
 #$(info INCLUDE_EXTERN: $(INCLUDE_EXTERN))
-$(info LIB_DEPEND: $(LIB_DEPEND))
+#$(info LIB_DEPEND: $(LIB_DEPEND))
 
 #
 # -I is for access to bcm functionality
