@@ -21,6 +21,7 @@ endif
 ## sudo required on Pi
 SUDO := sudo
 
+# '-' prefix suppresses error on loading include file
 -include script/mak/config.mak
 -include sources.mk
 
@@ -67,14 +68,13 @@ init:
 #
 # Target for static library
 #
-#$(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB) $(GLOBAL_LIB)
 $(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB)
 	@echo Creating $@
 	@ar rcs $@ $^
 
 
 #
-# Target for external libs
+# Targets for external libs and subprojects.
 #
 # These are put here instead of config.mak, because they
 # otherwise interfere with the target order of subprojects
@@ -86,8 +86,8 @@ $(MESA_LIB):
 $(VCSM_LIB):
 	cd extern/userland/ && make
 
-$(GLOBAL_LIB):
-	cd sub/Global/ && make all
+-include sub/Global/mak/make.mak
+-include sub/CmdParameter/mak/make.mak
 
 #
 # Target for Tool apps

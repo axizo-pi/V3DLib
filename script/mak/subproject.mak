@@ -38,8 +38,6 @@ all: init ${TARGET}
 
 #	echo "Here ${DEBUG} ${QPU}"
 
-#$(TARGET) : $(OBJFILES)
-
 init:
 	@mkdir -p $(OBJDIR)/bin 
 	@mkdir -p ${OBJ_LOCAL}
@@ -67,4 +65,7 @@ $(TARGET): $(OBJFILES) $(V3DLIB) $(LIB_DEPEND)
 	@$(LINK) $^ $(CXX_FLAGS) $(LIBS) -o $@
 
 endif
+
+-include ../../sub/Global/mak/make.mak
+-include ../../sub/CmdParameter/mak/make.mak
 
