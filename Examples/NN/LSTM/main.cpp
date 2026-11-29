@@ -5,7 +5,6 @@
  */
 #include "LSTMNetwork.h"
 #include "../Lib/helpers.h"     // settings()
-#include "global/Timer.h"
 #include <iostream>
 
 

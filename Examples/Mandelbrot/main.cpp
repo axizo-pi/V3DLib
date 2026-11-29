@@ -4,7 +4,7 @@
 #include "Kernels.h"
 #include "animate.h"
 #include "Support/bmp.h"
-#include "global/Timer.h"
+#include <Timer.h>
 
 #include "Mandelbrot_hex_kernels.h"
 

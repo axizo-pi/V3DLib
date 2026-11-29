@@ -1,6 +1,6 @@
 #include "settings.h"
 #include "defaults.h"
-#include "global/global.h"
+#include <gglobal.h>
 
 using namespace V3DLib;
 using namespace Log;

@@ -3,7 +3,6 @@
 #include "Support/basics.h"
 #include "Source/Functions.h"  // rotate
 #include "helpers.h"
-#include "global/Timer.h"
 #include "rnn_data.h"
 
 /**

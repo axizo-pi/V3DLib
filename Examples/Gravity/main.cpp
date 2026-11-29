@@ -30,7 +30,6 @@
 #include "Support/Helpers.h"  // to_file()
 #include "vc4/RegisterMap.h"
 #include "LibSettings.h"
-#include "global/Timer.h"
 
 using namespace Log;
 

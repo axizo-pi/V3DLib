@@ -1,9 +1,8 @@
 #include "kernel.h"
 #include <V3DLib.h>
 #include "settings.h"
-#include "global/Timer.h"
-#include <math.h>            // sinf(), cosf()
 #include "stlfile.h"
+#include <math.h>            // sinf(), cosf()
 
 using namespace kernels;
 using namespace V3DLib;

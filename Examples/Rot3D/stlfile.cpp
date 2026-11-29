@@ -1,7 +1,7 @@
 #include "stlfile.h"
 #include "settings.h"
 #include "stl_int.h"
-#include "global/Log.h"
+#include <Log.h>
 #include <vector>
 
 using namespace std;

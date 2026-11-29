@@ -1,6 +1,5 @@
 #include "LSTMCell.h"
 #include "lstm_kernel.h"
-#include "global/Timer.h"
 
 //
 // Define's to ease the transitioning to QPU

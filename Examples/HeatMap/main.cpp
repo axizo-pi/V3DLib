@@ -1,7 +1,7 @@
 #include "settings.h"
-#include "global/Timer.h"
 #include "scalar.h"
 #include "kernel.h"
+#include <Timer.h>
 
 int main(int argc, const char *argv[]) {
   settings.init(argc, argv);

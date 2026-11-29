@@ -1,6 +1,6 @@
 #include "defaults.h"
 #include "Support/Platform.h"
-#include "global/Log.h"
+#include <Log.h>
 
 using namespace V3DLib;
 

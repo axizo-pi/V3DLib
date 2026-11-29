@@ -2,7 +2,7 @@
 #include "animate.h"
 #include "settings.h"       // num_entities
 #include "Support/basics.h"
-#include "global/Timer.h"
+//#include "global/Timer.h"
 
 using namespace std;
 using namespace V3DLib;

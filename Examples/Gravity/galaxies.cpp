@@ -9,7 +9,6 @@
  */
 #include "galaxies.h"
 #include "Vector3.h"
-#include "global/Log.h"
 
 
 namespace galaxies {

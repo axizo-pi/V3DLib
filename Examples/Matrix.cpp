@@ -7,7 +7,7 @@
 #include "Support/Settings.h"
 #include "Support/Helpers.h"   // random_float()
 #include "Kernels/Matrix.h"
-#include "global/Timer.h"
+#include <Timer.h>
 #include <iostream>
 
 using namespace V3DLib;

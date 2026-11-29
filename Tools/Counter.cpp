@@ -236,7 +236,7 @@ vc4
 #include "Support/pgm.h"
 #include "vc4/RegisterMap.h"
 #include "Source/Complex.h"
-#include "global/Timer.h"
+#include <Timer.h>
 #include <string>
 
 using namespace V3DLib;

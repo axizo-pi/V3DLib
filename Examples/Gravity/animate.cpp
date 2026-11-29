@@ -1,7 +1,7 @@
 #include "defaults.h"
 #include "animate.h"
 #include "settings.h"
-#include "global/Log.h"
+#include <Log.h>
 
 using namespace Log;
 

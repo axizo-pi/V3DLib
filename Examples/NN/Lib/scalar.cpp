@@ -1,5 +1,4 @@
 #include "scalar.h"
-#include "global/Log.h"
 #include <cmath>         // exp()
 
 namespace scalar {
