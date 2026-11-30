@@ -178,6 +178,8 @@ $(OBJDIR)/sources.mk :
 
 sub_github:
 	echo Doing target sub
+	rm .gitmodules
+	touch .gitmodules
 	#git rm --cached sub/Global
 	#git rm --cached sub/CmdParameter
 	cd sub && git submodule add -b main --name Global_gh git@github.com:axizo-pi/Global.git 
