@@ -42,7 +42,7 @@ include_directories(interface/vchiq_arm)
 
 # Global compiler flags
 if(CMAKE_COMPILER_IS_GNUCC)
-   set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-multichar -Wall -Wno-unused-but-set-variable -fPIC")
+   set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-multichar -Wall -Wno-unused-but-set-variable -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast -Wno-unused-const-variable -fPIC")
 endif()
 
 add_definitions(-D_REENTRANT)
