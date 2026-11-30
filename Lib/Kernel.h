@@ -62,9 +62,18 @@ void run_qpu_kernel(KernelType &kernel) {
 Git Notes
 ---------
 
-Source: [Git Tools Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules)
+## Merge branch to `main`
+
+Source: https://stackoverflow.com/a/76501963/1223531
+
+    > git checkout main
+    > git merge <other_branch>
+
+`other_branch` can be a detached head.
 
 ## Adding subprojects
+
+Source: [Git Tools Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules)
 
 Following error:
 

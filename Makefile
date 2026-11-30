@@ -7,7 +7,17 @@
 #
 #     > make gen
 #
+# =============================================================================
+#
+# ## List all targets
+#
+# External to makefile:
+#
+#     make -qp | awk -F':' '/^[a-zA-Z0-9][^$#\\\t=]*:([^=]|$)/ {split($1,A,/ /);for(i in A)print A[i]}'
+#
 ###############################################################################
+
+BASE=.
 
 MAKEFLAGS += --no-print-directory
 
@@ -73,6 +83,7 @@ $(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB)
 	@ar rcs $@ $^
 
 
+#####################################################################################
 #
 # Targets for external libs and subprojects.
 #
@@ -80,9 +91,15 @@ $(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB)
 # otherwise interfere with the target order of subprojects
 # (i.e. 'make all' should be first)
 #
+#####################################################################################
 $(MESA_LIB):
 	cd extern/mesa && make compile
 
+#
+# Pre:
+#
+#     > cd extern/userland && cmake .
+#
 $(VCSM_LIB):
 	cd extern/userland/ && make
 
@@ -148,3 +165,20 @@ gen : $(OBJDIR)/sources.mk
 $(OBJDIR)/sources.mk :
 	@mkdir -p $(@D)
 	@script/gen.sh
+
+
+#####################################################################################
+# Sub stuff
+#
+# This is to set up submodules From github.
+#
+# Source: [Git Tools Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules)
+#
+#####################################################################################
+
+sub_github:
+	echo Doing target sub
+	#git rm --cached sub/Global
+	#git rm --cached sub/CmdParameter
+	cd sub && git submodule add -b main --name Global_gh git@github.com:axizo-pi/Global.git 
+	cd sub && git submodule add -b main --name CmdParameter_gh git@github.com:axizo-pi/CmdParameter.git

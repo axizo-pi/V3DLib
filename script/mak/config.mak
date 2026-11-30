@@ -1,4 +1,4 @@
-BASE=~/projects/V3DLib
+#BASE=~/projects/V3DLib
 #BASE= $(shell pwd)
 #$(info BASE: $(BASE))
 
