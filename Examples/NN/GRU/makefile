@@ -4,6 +4,7 @@ INCLUDE_EXTERN+= \
  -I Tools/GRU
 
 SRCDIR=./
+BASE=../../..
 
 -include ../../../script/mak/config.mak
 -include ../Lib/use_lib.mak
