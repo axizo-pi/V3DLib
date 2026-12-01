@@ -123,6 +123,7 @@ public:
 
 RegisterMapClass::RegisterMapClass() {
 #ifdef NEEDS_BCM
+  //warn << "Called RegisterMapClass ctor";
   enableQPUs();
 
   bcm_host_init();

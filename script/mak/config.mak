@@ -82,7 +82,7 @@ CXX_FLAGS += -I /opt/vc/include
 #
 # bcm_host is only required for <= pi3 (vc4)
 #
-ifeq ($(NEEDS_BCM), "yes")
+ifeq ($(NEEDS_BCM), yes)
 
 $(info Using shared lib bcm_host)
 INCLUDE_EXTERN+= -I $(BASE)/extern/userland/host_applications/linux/libs/bcm_host/include
