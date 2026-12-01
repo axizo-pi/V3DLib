@@ -22,6 +22,8 @@ CMakeLists.txt
 *.pc
 CMakeFiles
 *.cmake
+# For submodules - these must be external to repo
+sub
 # Definitions for userland
 extern/userland/**/Makefile
 extern/userland/build

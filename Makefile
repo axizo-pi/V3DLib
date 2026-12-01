@@ -168,19 +168,31 @@ $(OBJDIR)/sources.mk :
 
 
 #####################################################################################
-# Sub stuff
+# Submodules
 #
-# This is to set up submodules From github.
+# I ditched actual submodules in factor of direct `git clone`'s.
 #
-# Source: [Git Tools Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules)
+# Because I use two base repo's, submodules complicate the initialization of a repo.
+#
+# Repo's:
+#
+# - `home`  : This is the central repo, from which I work. It resides on a server
+#             in my home.
+# - `origin`: Github, which I use to publish the repo for public access.
+#             I don't actually use it as the central repo.
+#
+# The issue is that people who clone from github need a way to set up the dependent
+# projects properly. So I need to add a method to make it possible.
 #
 #####################################################################################
 
+# `-` prefix: continue after fail
+sub_home:
+	echo Doing target sub_home
+	@-cd sub && git clone ssh://backup/home/git_masters/Global
+	@-cd sub && git clone ssh://backup/home/git_masters/CmdParameter
+
 sub_github:
-	echo Doing target sub
-	rm .gitmodules
-	touch .gitmodules
-	#git rm --cached sub/Global
-	#git rm --cached sub/CmdParameter
-	cd sub && git submodule add -b main --name Global_gh git@github.com:axizo-pi/Global.git 
-	cd sub && git submodule add -b main --name CmdParameter_gh git@github.com:axizo-pi/CmdParameter.git
+	echo Doing target sub_github
+	@-cd sub && git clone git@github.com:axizo-pi/Global.git 
+	@-cd sub && git clone git@github.com:axizo-pi/CmdParameter.git
