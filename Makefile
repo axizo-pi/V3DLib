@@ -7,7 +7,17 @@
 #
 #     > make gen
 #
+# =============================================================================
+#
+# ## List all targets
+#
+# External to makefile:
+#
+#     make -qp | awk -F':' '/^[a-zA-Z0-9][^$#\\\t=]*:([^=]|$)/ {split($1,A,/ /);for(i in A)print A[i]}'
+#
 ###############################################################################
+
+BASE=.
 
 MAKEFLAGS += --no-print-directory
 
@@ -73,6 +83,7 @@ $(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB)
 	@ar rcs $@ $^
 
 
+#####################################################################################
 #
 # Targets for external libs and subprojects.
 #
@@ -80,9 +91,15 @@ $(V3DLIB): $(LIB) $(MESA_LIB) $(VCSM_LIB)
 # otherwise interfere with the target order of subprojects
 # (i.e. 'make all' should be first)
 #
+#####################################################################################
 $(MESA_LIB):
 	cd extern/mesa && make compile
 
+#
+# Pre:
+#
+#     > cd extern/userland && cmake .
+#
 $(VCSM_LIB):
 	cd extern/userland/ && make
 
@@ -148,3 +165,43 @@ gen : $(OBJDIR)/sources.mk
 $(OBJDIR)/sources.mk :
 	@mkdir -p $(@D)
 	@script/gen.sh
+
+
+#####################################################################################
+# Submodules
+#
+# I ditched actual submodules in factor of direct `git clone`'s.
+#
+# Because I use two base repo's, submodules complicate the initialization of a repo.
+#
+# Repo's:
+#
+# - `home`  : This is the central repo, from which I work. It resides on a server
+#             in my home.
+# - `origin`: Github, which I use to publish the repo for public access.
+#             I don't actually use it as the central repo.
+#
+# The issue is that people who clone from github need a way to set up the dependent
+# projects properly. So I need to add a method to make it possible.
+#
+#####################################################################################
+
+# `-` prefix: continue after fail
+sub_home:
+	echo Doing target sub_home
+	@-mkdir sub
+	@-cd sub && git clone -b main ssh://backup/home/git_masters/Global
+	@-cd sub && git clone -b main ssh://backup/home/git_masters/CmdParameter
+
+sub_github:
+	echo Doing target sub_github
+	@mkdir sub
+	@-cd sub && git clone git@github.com:axizo-pi/Global.git 
+	@-cd sub && git clone git@github.com:axizo-pi/CmdParameter.git
+
+sub_both: sub_home
+	echo Doing target sub_both
+	@cd sub/Global && git remote rename origin home
+	@cd sub/Global && git remote add origin git@github.com:axizo-pi/Global.git 
+	@cd sub/CmdParameter && git remote rename origin home
+	@cd sub/CmdParameter && git remote add origin git@github.com:axizo-pi/CmdParameter.git 

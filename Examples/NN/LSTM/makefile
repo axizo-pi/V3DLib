@@ -1,6 +1,7 @@
 NAME=LSTM
 
 SRCDIR=./
+BASE=../../..
 
 -include ../../../script/mak/config.mak
 -include ../Lib/use_lib.mak

@@ -1,6 +1,10 @@
-BASE=~/projects/V3DLib
-#BASE= $(shell pwd)
-#$(info BASE: $(BASE))
+ifndef BASE
+#$(warning BASE is not set)
+#
+# Assume this is an Example app with own makefile
+#
+BASE=../..
+endif
 
 ROOT=$(BASE)/Lib
 
@@ -69,8 +73,9 @@ CXX_FLAGS = \
 #
 # Can't be indented, otherwise make complains.
 #
-RET := $(shell ${BASE}/Tools/detectPlatform.sh 1>/dev/null && echo "yes" || echo "no")
-#$(info  info: '$(RET)')
+$(info Pre:  $(BASE)/Tools/detectPlatform.sh && echo "yes" || echo "no")
+RET := $(shell $(BASE)/Tools/detectPlatform.sh 1>/dev/null && echo "yes" || echo "no")
+$(info  info: '$(RET)')
 ifneq ($(RET), yes)
 $(error Can not compile on a non-Pi platform; aborting)
 endif
