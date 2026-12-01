@@ -4,9 +4,14 @@
 #include "Support/Helpers.h"  // indentBy()
 #include "Mailbox.h"          // mapmem()
 #include "vc4.h"
-#include <bcm_host.h>
 #include <cstring>
 #include <memory>
+
+#ifdef NEEDS_BCM
+#include <bcm_host.h>
+#else
+#warning "Usage of shared lib bcm_host is disabled for this build"
+#endif
 
 namespace V3DLib {
 namespace {
@@ -117,6 +122,7 @@ public:
 
 
 RegisterMapClass::RegisterMapClass() {
+#ifdef NEEDS_BCM
   enableQPUs();
 
   bcm_host_init();
@@ -131,6 +137,9 @@ RegisterMapClass::RegisterMapClass() {
   assert(m_addr != nullptr);
 
   bcm_host_deinit();
+#else  
+  cerr << "Don't call RegisterMapClass ctor on a platform which doesn't use shared lib 'bcm_host'" << thrw;
+#endif
 }
 
 
@@ -140,7 +149,7 @@ RegisterMapClass::~RegisterMapClass() {
 }
 
 
-void RegisterMapClass::check_page_align(unsigned addr) {
+MAYBE_UNUSED void RegisterMapClass::check_page_align(unsigned addr) {
   long pagesize = sysconf(_SC_PAGESIZE);
 
   if (pagesize <= 0) {
