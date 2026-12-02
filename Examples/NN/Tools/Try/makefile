@@ -12,7 +12,7 @@ INCLUDES = \
 -I ../nnetcpp/tests/ \
 -I $(V3DLIB)/Lib/    \
 -I $(V3DLIB)/sub/Global/src/
-$(info INCLUDES: $(INCLUDES))
+#$(info INCLUDES: $(INCLUDES))
 
 LIBS = \
 ../nnetcpp/obj/bin/libnnetcpp.a \
@@ -34,7 +34,7 @@ CPPFLAGS += \
 -Wno-deprecated-declarations \
 -Wno-misleading-indentation  \
 -Wno-int-in-bool-context
-$(info CPPFLAGS: $(CPPFLAGS))
+#$(info CPPFLAGS: $(CPPFLAGS))
 
 init:
 	@mkdir -p $(OBJDIR)

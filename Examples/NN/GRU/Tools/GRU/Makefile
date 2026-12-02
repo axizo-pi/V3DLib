@@ -10,8 +10,9 @@ CPPFLAGS += \
 -Wno-int-in-bool-context
 
 all:
-	g++ $(CPPFLAGS) -o train train.cpp $(INCLUDES)
-	g++ $(CPPFLAGS) -o test test.cpp $(INCLUDES)
+	@echo Building train and test...
+	@g++ $(CPPFLAGS) -o train train.cpp $(INCLUDES)
+	@g++ $(CPPFLAGS) -o test test.cpp $(INCLUDES)
 
 clean:
 	$(RM) train

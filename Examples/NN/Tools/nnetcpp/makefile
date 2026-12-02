@@ -10,9 +10,6 @@ OUT_LIB=$(BINDIR)/libnnetcpp.a
 
 LIB_CPPUNIT=../cppunit/libcppunit.a
 
-# Following for eigen
-# -I ../../GRU/Tools/GRU/   \
-
 all: init $(OUT_LIB) test
 
 -include ../../../../script/mak/extern.mak
@@ -22,9 +19,10 @@ V3DLIB =/home/wim/projects/V3DLib
 
 INCLUDES = \
 -I $(V3DLIB)/sub/eigen3 \
--I $(SRCDIR)              \
--I ../cppunit/include     \
--I ../cppunit
+-I $(SRCDIR)            \
+-I ../cppunit/include   \
+-I ../cppunit           \
+-I ..
 
 # Disabled warnings (except first) for Eigen3
 CPPFLAGS += \
@@ -35,8 +33,7 @@ CPPFLAGS += \
 -Wno-maybe-uninitialized
 
 CPPFLAGS += $(INCLUDES)
-$(info CPPFLAGS: $(CPPFLAGS))
-
+#$(info CPPFLAGS: $(CPPFLAGS))
 
 
 test: init $(BINDIR)/tests $(BINDIR)/sequencegeneration
