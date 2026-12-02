@@ -187,21 +187,31 @@ $(OBJDIR)/sources.mk :
 #####################################################################################
 
 # `-` prefix: continue after fail
-sub_home:
+sub_home: sub_eigen
 	echo Doing target sub_home
-	@-mkdir sub
 	@-cd sub && git clone -b main ssh://backup/home/git_masters/Global
 	@-cd sub && git clone -b main ssh://backup/home/git_masters/CmdParameter
 
-sub_github:
+sub_github: sub_eigen
 	echo Doing target sub_github
-	@mkdir sub
 	@-cd sub && git clone git@github.com:axizo-pi/Global.git 
 	@-cd sub && git clone git@github.com:axizo-pi/CmdParameter.git
 
+
+#
+# This is for local use only; if you're not me, don't touch it.
+#
 sub_both: sub_home
 	echo Doing target sub_both
 	@cd sub/Global && git remote rename origin home
 	@cd sub/Global && git remote add origin git@github.com:axizo-pi/Global.git 
 	@cd sub/CmdParameter && git remote rename origin home
 	@cd sub/CmdParameter && git remote add origin git@github.com:axizo-pi/CmdParameter.git 
+
+sub_init:
+	echo Doing target sub_init
+	@-mkdir sub
+
+sub_eigen: sub_init
+	echo Doing target sub_eigen
+	@-cd sub && git clone git@github.com:OPM/eigen3.git
