@@ -6,6 +6,20 @@ ifndef BASE
 BASE=../..
 endif
 
+
+#
+# Check platform before building.
+#
+# Can't be indented, otherwise make complains.
+#
+RET := $(shell $(BASE)/Tools/detectPlatform.sh 1>/dev/null && echo "yes" || echo "no")
+ifneq ($(RET), yes)
+$(error Can not compile on a non-Pi platform; aborting)
+endif
+
+NEEDS_BCM := $(shell $(BASE)/Tools/detectPlatform.sh -vc4 1>/dev/null && echo "yes" || echo "no")
+$(info  vc4: '$(NEEDS_BCM)')
+
 ROOT=$(BASE)/Lib
 
 # Object directory
@@ -26,13 +40,8 @@ LIB_EXTERN+= \
  -l pthread \
  -L $(OBJDIR)
 
-# For bcm_host shared lib; actually vc4 only
 INCLUDE_EXTERN+= \
- -I $(BASE)/extern/userland/host_applications/linux/libs/bcm_host/include \
  -I $(BASE)/extern/userland/
-
-LIB_EXTERN+= \
- -l bcm_host
 
 
 #
@@ -68,20 +77,20 @@ CXX_FLAGS = \
  -D HAVE_STRUCT_TIMESPEC
 
 
-#
-# Check platform before building.
-#
-# Can't be indented, otherwise make complains.
-#
-$(info Pre:  $(BASE)/Tools/detectPlatform.sh && echo "yes" || echo "no")
-RET := $(shell $(BASE)/Tools/detectPlatform.sh 1>/dev/null && echo "yes" || echo "no")
-$(info  info: '$(RET)')
-ifneq ($(RET), yes)
-$(error Can not compile on a non-Pi platform; aborting)
-endif
-
 CXX_FLAGS += -I /opt/vc/include
-LIBS += -L /opt/vc/lib -l bcm_host
+
+#
+# bcm_host is only required for <= pi3 (vc4)
+#
+ifeq ($(NEEDS_BCM), yes)
+
+$(info Using shared lib bcm_host)
+INCLUDE_EXTERN+= -I $(BASE)/extern/userland/host_applications/linux/libs/bcm_host/include
+LIBS+= -L /opt/vc/lib -l bcm_host
+LIB_EXTERN+= -l bcm_host
+CXX_FLAGS+= -D NEEDS_BCM
+
+endif
 
 # Debug mode
 ifeq ($(DEBUG), 1)

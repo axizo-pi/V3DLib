@@ -147,6 +147,9 @@ make_test: runTests ID Hello Rot3D ReqRecv GCD Tri detectPlatform OET
 #
 # "*[pass*" - sic, intentional
 #
+# Pass2 fails _sometimes_ with segfault, at least on vc4.
+# I would have preferred if it was repeatable.
+#
 # TODO: get rid of extra passes.
 #
 test : make_test
