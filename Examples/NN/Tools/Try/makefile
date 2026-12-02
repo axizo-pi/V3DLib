@@ -7,12 +7,12 @@ BINDIR  =$(BASEDIR)/bin
 V3DLIB =/home/wim/projects/V3DLib
 
 INCLUDES = \
--I ../eigen3/        \
+-I $(V3DLIB)/sub/eigen3/ \
 -I ../nnetcpp/src    \
 -I ../nnetcpp/tests/ \
 -I $(V3DLIB)/Lib/    \
 -I $(V3DLIB)/sub/Global/src/
-#$(info INCLUDES: $(INCLUDES))
+$(info INCLUDES: $(INCLUDES))
 
 LIBS = \
 ../nnetcpp/obj/bin/libnnetcpp.a \
@@ -33,9 +33,8 @@ CPPFLAGS += \
 -Wno-sign-compare            \
 -Wno-deprecated-declarations \
 -Wno-misleading-indentation  \
--Wno-int-in-bool-context     \
-$(INCLUDES)
-#$(info CPPFLAGS: $(CPPFLAGS))
+-Wno-int-in-bool-context
+$(info CPPFLAGS: $(CPPFLAGS))
 
 init:
 	@mkdir -p $(OBJDIR)
@@ -47,7 +46,7 @@ clean:
 $(OBJDIR)/%.o: %.cpp
 	@echo Compiling $<
 	@mkdir -p $(@D)
-	@g++ $(CPPFLAGS) -c $< -o $@
+	@g++ $(CPPFLAGS) -c $< -o $@ $(INCLUDES)
 
 $(TARGET) : $(OBJFILES) $(LIBS)
 	@echo Linking $@...

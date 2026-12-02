@@ -1,5 +1,5 @@
 
-# =* required, otherwise preceding whitespace part of value
+# whitespace after '=' is part of value
 SRCDIR  =src
 BASEDIR =./obj
 OBJDIR  =$(BASEDIR)/src
@@ -10,20 +10,34 @@ OUT_LIB=$(BINDIR)/libnnetcpp.a
 
 LIB_CPPUNIT=../cppunit/libcppunit.a
 
-INCLUDES = \
--I $(SRCDIR)              \
--I ../../GRU/Tools/GRU/   \
--I ../cppunit/include     \
--I ../cppunit
+# Following for eigen
+# -I ../../GRU/Tools/GRU/   \
+
+all: init $(OUT_LIB) test
 
 -include ../../../../script/mak/extern.mak
 #$(info OBJFILES: $(OBJFILES))
 
-CPPFLAGS += -Wno-sign-compare $(INCLUDES)
-#$(info CPPFLAGS: $(CPPFLAGS))
+V3DLIB =/home/wim/projects/V3DLib
+
+INCLUDES = \
+-I $(V3DLIB)/sub/eigen3 \
+-I $(SRCDIR)              \
+-I ../cppunit/include     \
+-I ../cppunit
+
+# Disabled warnings (except first) for Eigen3
+CPPFLAGS += \
+-Wno-sign-compare            \
+-Wno-deprecated-declarations \
+-Wno-misleading-indentation  \
+-Wno-int-in-bool-context     \
+-Wno-maybe-uninitialized
+
+CPPFLAGS += $(INCLUDES)
+$(info CPPFLAGS: $(CPPFLAGS))
 
 
-all: init $(OUT_LIB) test
 
 test: init $(BINDIR)/tests $(BINDIR)/sequencegeneration
 
