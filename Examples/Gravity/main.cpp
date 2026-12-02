@@ -141,7 +141,10 @@ void run_gpu_kernel() {
 
   plot_image(m.orbit_img);        // Init the orbit image
 
+  timers.start("QPU compile");
   auto k = compile(gravity_kernel, settings);
+  timers.stop("QPU compile");
+
   //to_file("Gravity_kernel.txt", k.dump());
   //to_file("Gravity_kernel.cpp", k.compile().dump_kernel_hex());
   k.setNumQPUs(settings.num_qpus);
