@@ -242,7 +242,7 @@ void Settings::check_params(CmdParameters &params, int argc, char const *argv[])
     ret = params.handle_commandline(argc, argv, false);
 
     if (ret == CmdParameters::ALL_IS_WELL) {
-      bool success = process() && init_params();
+      bool success = init_params() && process();    // Order important
       if (!success) {
         ret = CmdParameters::EXIT_ERROR;
       }

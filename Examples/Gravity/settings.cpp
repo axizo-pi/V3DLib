@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "Support/Platform.h"
 #include "defaults.h"
 #include <gglobal.h>
 
@@ -56,6 +57,7 @@ CmdParameters params = {
 GravitySettings::GravitySettings() : Settings(&params, true) {}
 
 bool GravitySettings::init_params() {
+  const int KERNEL_CPU = 1;
   auto const &p = parameters();
 
   do_animate    = p["Animate the results"]->get_bool_value();
@@ -79,6 +81,11 @@ bool GravitySettings::init_params() {
     if (kernel == 0) {
       throw Exception("Gravity model not yet implemented for qpu");
     }
+  }
+
+  if (kernel == KERNEL_CPU) {
+    Log::cdebug << "Running CPU kernel, using main memory.";
+    Platform::use_main_memory(true);
   }
 
   return true;

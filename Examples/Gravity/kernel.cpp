@@ -354,6 +354,17 @@ void kernel_step(
 
 /**
  * Main entry point kernel
+ *
+ * ==============================================================
+ * Notes
+ *
+ * 1. Disabling check for vc4 on `barrier` eventually leads to errors:
+ *
+ *     execute_qpu(): mbox_property call failed
+ *     ...
+ *     FATAL: Failed to allocate vc4 shared memory.  # Every next kernel call
+ *
+ * - This appears to happen after many kernel calls.
  */
 void gravity_kernel(
   Float::Ptr in_x    , Float::Ptr in_y    , Float::Ptr in_z,
@@ -373,7 +384,7 @@ void gravity_kernel(
       c
     );
 
-    if (!Platform::compile::for_vc4()) {
+    if (!Platform::compile::for_vc4()) {  // See Note 1
       barrier();
     }
 
@@ -395,7 +406,7 @@ void gravity_kernel(
       c
     );
 
-    if (!Platform::compile::for_vc4()) {
+    if (!Platform::compile::for_vc4()) { // See Note 1
       barrier();
     }
   End
