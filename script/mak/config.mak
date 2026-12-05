@@ -18,7 +18,7 @@ $(error Can not compile on a non-Pi platform; aborting)
 endif
 
 NEEDS_BCM := $(shell $(BASE)/Tools/detectPlatform.sh -vc4 1>/dev/null && echo "yes" || echo "no")
-$(info  vc4: '$(NEEDS_BCM)')
+#$(info  vc4: '$(NEEDS_BCM)')
 
 ROOT=$(BASE)/Lib
 
@@ -84,7 +84,7 @@ CXX_FLAGS += -I /opt/vc/include
 #
 ifeq ($(NEEDS_BCM), yes)
 
-$(info Using shared lib bcm_host)
+#$(info Using shared lib bcm_host)
 INCLUDE_EXTERN+= -I $(BASE)/extern/userland/host_applications/linux/libs/bcm_host/include
 LIBS+= -L /opt/vc/lib -l bcm_host
 LIB_EXTERN+= -l bcm_host

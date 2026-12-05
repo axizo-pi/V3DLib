@@ -139,6 +139,22 @@ CmdParameters &base_params_instance(bool use_numqpus = false) {
   return *params;
 }
 
+
+/**
+ * @brief Enable logging to default logfile for `V3DLib`.
+ */
+void enable_log_file() {
+  using namespace Log;
+
+  // Only do this if not set yet
+  assert(log_dir().empty());
+  assert(log_file().empty());
+
+  std::filesystem::path cwd = std::filesystem::current_path() / "log";
+  set_log_dir(cwd.string());
+  set_log_file("V3DLib.log");
+}
+
 }  // anon namespace
 
 
@@ -160,9 +176,14 @@ Settings::Settings(std::string const &description, bool use_num_qpus) :
 }
 
 
+/**
+ * @brief Process the command line arguments.
+ *
+ * **NOTE:** This also initialized the file logging for V3DLib.
+ */
 void Settings::init(int argc, const char *argv[]) {
-  // Store the app name
-  name = stem(argv[0]);
+  name = stem(argv[0]);  // Store the app name
+  enable_log_file();     // Start file logging
 
   // Load the parameter definitions
   if (m_derived_params != nullptr) {
@@ -171,8 +192,6 @@ void Settings::init(int argc, const char *argv[]) {
   m_all_params.add(base_params_instance(m_use_num_qpus));
 
   check_params(m_all_params, argc, argv);
-
-  Log::enable_log_file();
 }
 
 
@@ -180,8 +199,7 @@ std::string Settings::dump() const {
   std::string ret;
 
   // Log dir and file are actually not part of settings, showing because useful
-  ret << " Log Dir : " << Log::log_dir()  << "\n"
-      << " Log File: " << Log::log_file();
+  ret << Log::dump();
 
   return ret;
 }

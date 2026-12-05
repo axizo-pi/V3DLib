@@ -80,9 +80,15 @@ void heap_size(int val) {
 /**
  * @brief Enable/disable TMU for loading data from main memory.
  *
+ * If `true` (default) passed, use TMU; otherwise use DMA.
+ *
  * This is relevant only for `vc4`. `v3d` always uses TMU.
  **/
-void use_tmu_for_load(bool val) { _use_tmu_for_load = val; }
+void use_tmu_for_load(bool val) {
+  //info << "Called tmu_load(" << val << ").";
+  _use_tmu_for_load = val;
+}
+
 bool use_tmu_for_load()         { return _use_tmu_for_load; }
 
 
@@ -102,11 +108,15 @@ void dump_line_numbers(bool val) { _dump_line_numbers = val; }
 /**
  * @brief Enable or disable L2 Cache
  *
- * This is just a pass-through for the actual function `RegisterMap`.
- * Added here because this is a logical place for a library setting;
- * I kept on looking here for it.
+ * This ensures that DMA and TMU can work together; if the L2-cache is enabled,
+ * there will be a discrepancy between the data from main memory with DMA,
+ * and the cached data with TMU.
  *
- * This is only meant for `vc4 QPU`.
+ * This is only meant for `vc4`. `v3d` has no DMA.
+ *
+ * This is just a pass-through for the actual function in `RegisterMap`.
+ * Added here because this is a logical place for a library setting;
+ * I kept on looking for it here.
  */
 void L2Cache_enable(bool enable) {
   if (!Platform::hw::vc4()) {
@@ -114,11 +124,18 @@ void L2Cache_enable(bool enable) {
     return;
   }
 
-  warn << "Called L2Cache_enable(" << enable << ").";
+  //info << "Called L2Cache_enable(" << enable << ").";
   RegisterMap::L2Cache_enable(enable);
 }
 
 
+/**
+ * @brief Select between TMU and DMA load
+ *
+ * If set to `false`, DMA load is used.
+ *
+ * This call is `vc4`-specific - does nothing for `v3d`.
+ */
 tmu_load::tmu_load(bool val) {
   m_prev = use_tmu_for_load();
   use_tmu_for_load(val);
