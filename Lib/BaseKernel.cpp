@@ -23,9 +23,9 @@ int s_qpu_call_count =0;
 // TypeList support
 //////////////////////////////////////
 
-#ifdef ARM32
-#error "TypeListTable not defined yet for 32-bits, fill this in."
-#endif
+//#ifdef ARM32
+//#error "TypeListTable not defined yet for 32-bits, fill this in."
+//#endif
 
 /**
  * @brief Typelist value to string relation
@@ -33,46 +33,46 @@ int s_qpu_call_count =0;
  * The issue here is that `size_t` has a different (obvious) size for 32 and 64 bits.
  * String representations are used to overcome this.
  */
-typedef std::vector<std::pair<std::string, uint64_t>> TypeListTable;
+typedef std::vector<std::pair<std::string, std::size_t>> TypeListTable;
 
 TypeListTable typelist_table = {
-	{ "Float"     , typeid(V3DLib::Float).hash_code()      },
-	{ "Float::Ptr", typeid(V3DLib::Float::Ptr).hash_code() },
-	{ "Int"       , typeid(V3DLib::Int).hash_code()        },
-	{ "Int::Ptr"  , typeid(V3DLib::Int::Ptr).hash_code()   }
+  { "Float"     , typeid(V3DLib::Float).hash_code()      },
+  { "Float::Ptr", typeid(V3DLib::Float::Ptr).hash_code() },
+  { "Int"       , typeid(V3DLib::Int).hash_code()        },
+  { "Int::Ptr"  , typeid(V3DLib::Int::Ptr).hash_code()   }
 };
 
 
 std::string type_to_str(std::size_t type) {
-	for (auto const &p : typelist_table) {
-		if (type == p.second) {
-			return p.first;
-		}
-	}
+  for (auto const &p : typelist_table) {
+    if (type == p.second) {
+      return p.first;
+    }
+  }
 
-	Log::cerr << "type_to_str() string not found for type " << type << thrw;
-	return "";
+  Log::cerr << "type_to_str() string not found for type " << type << thrw;
+  return "";
 }
 
 
 std::size_t str_to_type(std::string str) {
-	for (auto const &p : typelist_table) {
-		if (str == p.first) {
-			return p.second;
-		}
-	}
+  for (auto const &p : typelist_table) {
+    if (str == p.first) {
+      return p.second;
+    }
+  }
 
-	Log::cerr << "str_to_type() type not found for string '" << str << "'" << thrw;
-	return 0;
+  Log::cerr << "str_to_type() type not found for string '" << str << "'" << thrw;
+  return 0;
 }
 
 
 std::vector<std::size_t> str_to_type(std::vector<std::string> const &str_list) {
-	std::vector<std::size_t> ret;
-	for (auto const &str : str_list) {
-		ret.push_back(str_to_type(str));
-	}
-	return ret;
+  std::vector<std::size_t> ret;
+  for (auto const &str : str_list) {
+    ret.push_back(str_to_type(str));
+  }
+  return ret;
 }
 
 
@@ -83,13 +83,13 @@ std::vector<std::size_t> str_to_type(std::vector<std::string> const &str_list) {
  * @param cpp_format if `true, generate C++ output; if `false` (default), generate for dump output.
  */
 std::string dump_typelist(std::vector<std::size_t> const &typelist, bool cpp_format = false) {
-/*	
-	if (cpp_format) {
-		Log::warn << "TypeListTable:";
-		for (auto const &p : typelist_table) {
-			Log::warn << "{" << p.first << ", " << p.second << "}";
-		}
-	}
+/* 
+  if (cpp_format) {
+    Log::warn << "TypeListTable:";
+    for (auto const &p : typelist_table) {
+      Log::warn << "{" << p.first << ", " << p.second << "}";
+    }
+  }
 */
   std::string ret;
 
