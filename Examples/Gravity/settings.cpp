@@ -2,9 +2,9 @@
 #include "Support/Platform.h"
 #include "defaults.h"
 #include <gglobal.h>
+#include <iostream>
 
 using namespace V3DLib;
-using namespace Log;
 
 namespace {
 
@@ -57,6 +57,7 @@ CmdParameters params = {
 GravitySettings::GravitySettings() : Settings(&params, true) {}
 
 bool GravitySettings::init_params() {
+  //Log::warn << "Entered GravitySettings::init_params()";
   const int KERNEL_CPU = 1;
   auto const &p = parameters();
 
@@ -83,12 +84,30 @@ bool GravitySettings::init_params() {
     }
   }
 
+  //Log::warn << "kernel: " << kernel;
   if (kernel == KERNEL_CPU) {
-    Log::cdebug << "Running CPU kernel, using main memory.";
+    Log::info << "Running CPU kernel, using main memory.";
     Platform::use_main_memory(true);
+  } else {
+    Log::info << "Kernel not CPU";
   }
 
   return true;
+}
+
+
+std::string GravitySettings::dump() const {
+  std::string ret;
+
+  ret << Settings::dump();
+
+  ret << "\n\nGravity Settings:\n"
+      << "  num_qpus     : " << num_qpus       << "\n"
+      << "  num_entitites: " << num_entities   << "\n"
+      << "  years        : " << years          << "\n"
+      << "  batch_steps(): " << batch_steps()  << "\n";
+
+  return ret;
 }
 
 

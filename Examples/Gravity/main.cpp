@@ -48,18 +48,16 @@ using namespace Log;
  *
  * With these settings, `vc4` barrier works properly.
  * The performance, however, is dismal compared to `v3d`.
- *
  */
 void init_platform() {
-  //
-  // Disable the L2 cache - vc4 only
-  // This ensures that DMA and TMU can work together
-  //
-  if (Platform::compile::for_vc4() && settings.run_type == QPU) {
+  Log::warn << "\n===============================================\n"
+            << "= Start Gravity\n"
+            << "===============================================";
+
+  if (Platform::hw::vc4() && settings.run_type == QPU) {
     LibSettings::L2Cache_enable(false);
   }
 
-  // Set TMU/DMA load - does nothing for vc7
   LibSettings::use_tmu_for_load(true);
 }
 
@@ -123,8 +121,7 @@ void run_galaxy() {
  * @brief Run the gpu kernel
  */
 void run_gpu_kernel() {
-  warn << "Run GPU kernel" 
-       << ", num qpu's: " << settings.num_qpus;
+  warn << "Run GPU kernel, num qpu's: " << settings.num_qpus;
 
   Image img(512, 512);
   img.set_conversion_factor(IMG_CONVERSION_FACTOR);
@@ -166,7 +163,7 @@ void run_gpu_kernel() {
 
       plot_image(m.orbit_img);        // Update the orbit image - always done
       save_animate(plot_image);
-      t += batch_steps()*dt;
+      t += batch_steps() * day_s;
     }
 
     m.save_orbits();                  // Save orbit image if specified
@@ -201,6 +198,7 @@ void run_gpu_kernel() {
 int main(int argc, const char *argv[]) {
   settings.init(argc, argv);
   init_platform();
+  //Log::warn << "" << settings.dump();
 
   if (settings.kernel == 1) {
     if (settings.model == "galaxy") {

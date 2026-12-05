@@ -31,7 +31,7 @@ struct Context {
 
     Count        = batch_steps();
     num_entities = in_num_entities; // Must be multiple of 16
-    delta_t      = (float) dt;      comment("init delta_t");
+    delta_t      = (float) day_s;   comment("init delta_t");
   }
 
   // See Note 1
