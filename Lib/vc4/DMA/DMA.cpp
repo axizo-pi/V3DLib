@@ -70,6 +70,12 @@ Expr::Ptr Stmt::address_internal() {
 }
 
 
+/**
+ * @brief Dump text-format representation of instruction related to instruction
+ *
+ * Not called in regular flow; this is a debug method.
+ * In fact, it is not called anywhere. You would to add the call explicitly.
+ */
 std::string Stmt::dump(int indent, int in_tag) {
   auto tag = to_tag(in_tag);
   std::string ret;
@@ -81,14 +87,6 @@ std::string Stmt::dump(int indent, int in_tag) {
 
     case V3DLib::Stmt::SET_WRITE_STRIDE:
       ret << string::indentBy(indent) << "dmaSetWriteStride(" << stride_internal()->dump() << ")";
-      break;
-
-    case V3DLib::Stmt::SEMA_INC:  // Increment semaphore
-      ret << string::indentBy(indent) << "semaInc(" << m_semaId << ");";
-      break;
-
-    case V3DLib::Stmt::SEMA_DEC: // Decrement semaphore
-      ret << string::indentBy(indent) << "semaDec(" << m_semaId << ");";
       break;
 
     case V3DLib::Stmt::SEND_IRQ_TO_HOST:
@@ -163,35 +161,6 @@ std::string Stmt::dump(int indent, int in_tag) {
 }
 
 
-/**
- * TODO test
- */
-std::string dump_tag(int in_tag) {
-  auto tag = to_tag(in_tag);
-  std::string ret;
-
-  switch (tag) {
-    case V3DLib::Stmt::SET_READ_STRIDE:  ret << "SET_READ_STRIDE";  break;
-    case V3DLib::Stmt::SET_WRITE_STRIDE: ret << "SET_WRITE_STRIDE"; break;
-    case V3DLib::Stmt::SEND_IRQ_TO_HOST: ret << "SEND_IRQ_TO_HOST"; break;
-    case V3DLib::Stmt::SEMA_INC:         ret << "SEMA_INC";         break;
-    case V3DLib::Stmt::SEMA_DEC:         ret << "SEMA_DEC";         break;
-    case V3DLib::Stmt::SETUP_VPM_READ:   ret << "SETUP_VPM_READ";   break;
-    case V3DLib::Stmt::SETUP_VPM_WRITE:  ret << "SETUP_VPM_WRITE";  break;
-    case V3DLib::Stmt::SETUP_DMA_READ:   ret << "SETUP_DMA_READ";   break;
-    case V3DLib::Stmt::SETUP_DMA_WRITE:  ret << "SETUP_DMA_WRITE";  break;
-    case V3DLib::Stmt::DMA_READ_WAIT:    ret << "DMA_READ_WAIT";    break;
-    case V3DLib::Stmt::DMA_WRITE_WAIT:   ret << "DMA_WRITE_WAIT";   break;
-    case V3DLib::Stmt::DMA_START_READ:   ret << "DMA_START_READ";   break;
-    case V3DLib::Stmt::DMA_START_WRITE:  ret << "DMA_START_WRITE";  break;
-
-    default: break;
-  }
-
-  return ret;
-}
-
-
 bool Stmt::is_dma_readwrite_tag(int in_tag) {
   auto tag = to_tag(in_tag);
 
@@ -208,28 +177,6 @@ bool Stmt::is_dma_readwrite_tag(int in_tag) {
       return false;
   }
 }
-
-
-bool Stmt::is_dma_tag(int in_tag) {
-  if (is_dma_readwrite_tag(in_tag)) return true;
-
-  auto tag = to_tag(in_tag);
-
-  switch (tag) {
-    case V3DLib::Stmt::SET_READ_STRIDE:
-    case V3DLib::Stmt::SET_WRITE_STRIDE:
-    case V3DLib::Stmt::SEMA_INC:
-    case V3DLib::Stmt::SEMA_DEC:
-    case V3DLib::Stmt::SEND_IRQ_TO_HOST:
-    case V3DLib::Stmt::DMA_READ_WAIT:
-    case V3DLib::Stmt::DMA_WRITE_WAIT:
-      return true;
-
-    default:
-      return false;
-  }
-}
-
 
 }  // namespace DMA
 }  // namespace V3DLib

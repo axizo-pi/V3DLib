@@ -39,20 +39,12 @@ void SourceTranslate::regAlloc(Instr::List &instrs) {
  * @return true if statement handled, false otherwise
  */
 bool SourceTranslate::stmt(Instr::List &seq, Stmt::Ptr s) {
-  bool ret = true;
-
-  switch (s->tag) {
-    // Add tag handling here as required
-
-    default:
-      if (!DMA::translate_stmt(seq, s->tag, s->dma)) {
-        assertq("translate_stmt(): unexpected stmt tag");
-        ret = false;
-      }
-      break;
+  if (DMA::translate_stmt(seq, s->tag, *s)) {
+    return true;
   }
 
-  return ret;
+  assertq("translate_stmt(): unexpected stmt tag");
+  return false;
 }
 
 

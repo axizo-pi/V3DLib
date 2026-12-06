@@ -28,8 +28,6 @@ public:
   Expr::Ptr address_internal();
   std::string dump(int indent, int in_tag);
 
-  int  semaId() const { return m_semaId; }
-  void semaId(int val) { m_semaId = val; }
 
   // Following methods defined in LoadStore.cpp
   Instr::List setupVPMRead();
@@ -38,12 +36,8 @@ public:
   Instr::List setupVPMWrite();
 
   static bool is_dma_readwrite_tag(int in_tag);
-  static bool is_dma_tag(int in_tag);
 
 private:
-  // Semaphore id for increment / decrement
-  int m_semaId;
-
   VPMLoadReq  m_setupVPMRead;   // VPM read setup
   VPMStoreReq m_setupVPMWrite;  // VPM write setup
 
@@ -66,8 +60,6 @@ private:
 
   void address_internal(Expr::Ptr e0);
 };
-
-std::string dump_tag(int in_tag);
 
 }  // namespace DMA
 }  // namespace V3DLib

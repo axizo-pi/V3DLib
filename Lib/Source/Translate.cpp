@@ -785,12 +785,14 @@ Instr::List encode(Stmt::Ptr s) {
       ret << recv(s->address()->var());
       break;
 
-    case Stmt::BARRIER: ret << instr::barrier(); break;
-    case Stmt::NOP:     ret << translateNop(s);  break;
+    case Stmt::SEMA_INC: ret << semaphore(true,  s->semaId()); break;
+    case Stmt::SEMA_DEC: ret << semaphore(false, s->semaId()); break;
+    case Stmt::BARRIER:  ret << instr::barrier();              break;
+    case Stmt::NOP:      ret << translateNop(s);               break;
 
     default:
       if (!getSourceTranslate().stmt(ret, s)) {
-        Log::cerr << "stmt() unhandled Stmt tag: " << s->tag << Log::thrw;
+        Log::cerr << "stmt() unhandled Stmt tag: " << s->tag << " '" << s->tag_str() << "'" << Log::thrw;
       }
       break;
   }

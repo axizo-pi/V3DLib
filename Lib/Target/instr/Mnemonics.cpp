@@ -343,6 +343,18 @@ Instr branch(Label label) {
 }
 
 
+Instr semaphore(bool is_inc, int semaId) {
+  warn << "semaphore(" << is_inc << ", " << semaId << ")";
+  assert(Platform::compile::for_vc4());
+
+  Instr instr;
+  instr.tag = (is_inc)? SINC : SDEC;
+  instr.semaId = semaId;
+
+  return instr;
+}
+
+
 /**
  * @brief Target-level definition of a `barrier` instruction.
  *

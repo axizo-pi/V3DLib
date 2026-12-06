@@ -8,7 +8,7 @@ namespace DMA {
 
 Instr::List loadRequest(Var &dst, Expr &e);
 Instr::List storeRequest(Var dst_addr, Var src);
-bool translate_stmt(Instr::List &seq, int in_tag, Stmt &s);
+bool translate_stmt(Instr::List &seq, int in_tag, V3DLib::Stmt &s);
 
 }  // namespace DMA
 }  // namespace V3DLib

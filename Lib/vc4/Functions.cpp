@@ -19,13 +19,13 @@ namespace {
 
 void semaInc(int semaId) {
   Stmt::Ptr s = Stmt::create(Stmt::SEMA_INC);
-  s->dma.semaId(semaId);
+  s->semaId(semaId);
   stmtStack() << s;
 }
 
 void semaDec(int semaId) {
   Stmt::Ptr s = Stmt::create(Stmt::SEMA_DEC);
-  s->dma.semaId(semaId);
+  s->semaId(semaId);
   stmtStack() << s;
 }
 
