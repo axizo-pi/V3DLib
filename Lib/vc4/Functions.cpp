@@ -3,10 +3,12 @@
 #include "Source/Stmt.h"
 #include "Source/StmtStack.h"
 #include "DMA/Operations.h"
+#include "Support/Platform.h"
 
 /**
  * @file
- * Place to collect functions related to instruction generation on all levels.
+ *
+ * The goal of this file is to collect functions related to `vc4` instruction generation on all levels.
  */
 
 namespace V3DLib {
@@ -14,7 +16,16 @@ namespace vc4 {
 namespace {
 
 //=============================================================================
-// Semaphore access
+// Host IRQ
+//=============================================================================
+
+void hostIRQ() {
+  stmtStack() << Stmt::create(Stmt::SEND_IRQ_TO_HOST);
+}
+
+
+//=============================================================================
+// Semaphores
 //=============================================================================
 
 void semaInc(int semaId) {
@@ -23,19 +34,11 @@ void semaInc(int semaId) {
   stmtStack() << s;
 }
 
+
 void semaDec(int semaId) {
   Stmt::Ptr s = Stmt::create(Stmt::SEMA_DEC);
   s->semaId(semaId);
   stmtStack() << s;
-}
-
-
-//=============================================================================
-// Host IRQ
-//=============================================================================
-
-void hostIRQ() {
-  stmtStack() << Stmt::create(Stmt::SEND_IRQ_TO_HOST);
 }
 
 
@@ -73,6 +76,40 @@ void wait_qpu() {
 }
 
 } // anon namespace
+
+
+/**
+ *
+ * Source: https://stackoverflow.com/a/6332417/1223531
+ * Couldn't resist downloading the semaphores book as well. Will actually read it.
+ *
+ * =====================================================================
+ * Notes
+ * -----
+ *
+ * 1.Variable 'count' in main mem, pointed to by param `p_count`, should be initialized to 0.
+ */
+void barrier(Int::Ptr p_count) {
+  assert(Platform::compile::for_vc7());
+
+  Int n = numQPUs();     // the number of 'threads'
+  // Note 1: count = 0
+  int id_mutex   = 1;    // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
+  int id_barrier = 0;    // Semaphore(0)
+
+  vc4::semaDec(id_mutex);     // mutex.wait()
+  Int count = *p_count;  //count = count + 1
+  count++;
+  *p_count = count;
+  vc4::semaInc(id_mutex);     // mutex.signal()
+
+  If (count == n)
+    vc4::semaInc(id_barrier); // barrier.signal() # unblock ONE thread
+  End
+
+  vc4::semaDec(id_barrier);     // barrier.wait()
+  vc4::semaInc(id_barrier);     // barrier.signal() # once we are unblocked, it's our duty to unblock the next thread
+}
 
 
 /**
