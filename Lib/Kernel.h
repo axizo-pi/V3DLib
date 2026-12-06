@@ -71,7 +71,10 @@ Source: https://stackoverflow.com/a/76501963/1223531
 
 `other_branch` can be a detached head.
 
-## Adding subprojects
+## Adding Subprojects
+
+**NOTE: I ditched usage of submodules in favor of direct `git clone`.
+        I have two main repo's which complicated usage to no end.**
 
 Source: [Git Tools Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules)
 
@@ -88,12 +91,6 @@ Explicitly add the branch when initializing the subproject:
 - I needed the `--force` parameter to override previous failed add. YMMV
 
 ## Including subprojects
-
-I don't get it; it's possible to compile `V3DLib` **and** run the unit tests
-_without_ loading the subproject code (notably `Global`).
-Is the main git repo smart enough to load and compile the subprojects invisibly?
-
-It all works fine, but the subproject code is not present. Confused....
 
 To explicitly load the subproject:
 
@@ -158,6 +155,7 @@ public:
       });
 
       Platform::compile::done();
+      m_settings.dump_code(*this);
     }
   }
 };
