@@ -23,17 +23,13 @@ int s_qpu_call_count =0;
 // TypeList support
 //////////////////////////////////////
 
-#ifdef ARM32
-#error "TypeListTable not defined yet for 32-bits, fill this in."
-#endif
-
 /**
  * @brief Typelist value to string relation
  *
  * The issue here is that `size_t` has a different (obvious) size for 32 and 64 bits.
  * String representations are used to overcome this.
  */
-typedef std::vector<std::pair<std::string, uint64_t>> TypeListTable;
+typedef std::vector<std::pair<std::string, std::size_t>> TypeListTable;
 
 TypeListTable typelist_table = {
   { "Float"     , typeid(V3DLib::Float).hash_code()      },
@@ -232,6 +228,8 @@ BaseKernel &BaseKernel::setMaxQPUs() {
 
 
 /**
+ * @brief Call the best run option from previous depending on settings and compile options
+ *
  * ==================================================
  * Notes
  * -----
