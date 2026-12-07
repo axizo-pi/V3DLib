@@ -18,9 +18,10 @@ private:
   State &m_state;
   Target::Instr::List const &m_instrs;
 
-  bool do_step   = false;
-  bool disp_sema = false;
-  bool disp_vpm  = false;
+  bool do_step         = false;
+  bool disp_sema       = false;
+  bool disp_vpm        = false;
+  bool disp_qpu_state  = false;
 
   std::vector<int> m_breakpoint;
   bool breakpoint_present(int line) const;
@@ -38,6 +39,11 @@ private:
   bool vector_add(std::vector<int> &v, int val);
   void vector_remove(std::vector<int> &v, int val, const char *label);
   int read_int(std::stringstream &ss, bool show_error = true);
+
+  // Display and Action routines
+  std::string show_state() const;
+  std::string cur_instr_block(int cur_pc, int lines_after = 2) const;
+  void handle_input(QPUState const &s, int numQPUs, bool &do_step, bool &do_loop);
 };
 
 } // namespace V3DLib

@@ -101,6 +101,26 @@ void QPUState::upkeep(State &state) {
 }
 
 
+std::string QPUState::dump(Reg const &reg) const {
+  std::string ret;
+
+  switch(reg.tag) {
+  case REG_A:
+    ret << regFileA[reg.regId].dump();
+    break;
+  case REG_B:
+    ret << regFileB[reg.regId].dump();
+    break;
+  case ACC:
+    ret << accum[reg.regId].dump();
+    break;
+  default: assert(false); break;
+  }
+
+  return ret;
+}
+
+
 /**
  * @brief Dump state of QPU with given index.
  *

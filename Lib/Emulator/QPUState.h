@@ -73,6 +73,7 @@ struct QPUState {
 
   void init(int maxReg);
   void upkeep(State &state);
+  std::string dump(Reg const &reg) const;
   std::string dump(int index = -1) const;
   std::string dump_runstate() const;
 
