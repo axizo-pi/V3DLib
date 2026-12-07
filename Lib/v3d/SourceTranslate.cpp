@@ -127,23 +127,5 @@ void add_init_block(Instr::List &code) {
   insert_init_block(code, ret);
 }
 
-
-/**
- * Process statements which are specific for v3d.
- *
- * For v3d, the only thing that happens is that DMA is blocked
- * <i>(which feels a bit useless IMHO)</i>.
- *
- * @return true if statement handled, false otherwise
- */
-bool SourceTranslate::stmt(Instr::List &seq, Stmt::Ptr s) {
-  if (DMA::Stmt::is_dma_tag(s->tag)) {
-    fatal("VPM and DMA reads and writes can not be used for v3d");
-    return true;
-  }
-
-  return false;
-}
-
 }  // namespace v3d
 }  // namespace V3DLib

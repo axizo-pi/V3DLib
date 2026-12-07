@@ -391,19 +391,6 @@ Instr::List startDMAWriteStmt(Expr::Ptr e) {
 
 
 // ============================================================================
-// Semaphores
-// ============================================================================
-
-Instr semaphore(bool is_inc, int semaId) {
-  Instr instr;
-  instr.tag = (is_inc)? SINC : SDEC;
-  instr.semaId = semaId;
-
-  return instr;
-}
-
-
-// ============================================================================
 // Host IRQ
 // ============================================================================
 
@@ -555,28 +542,27 @@ Instr::List storeRequest(Var dst_addr, Var src) {
 /**
  * @return true if statement handled, false otherwise
  */
-bool translate_stmt(Instr::List &seq, int in_tag, Stmt &s) {
+bool translate_stmt(Instr::List &seq, int in_tag, V3DLib::Stmt &s) {
+  //warn << "Called DMA translate_stmt()";
+  using Stmt = V3DLib::Stmt;
+  auto dma = s.dma;
   auto tag = to_tag(in_tag);
   bool ret = true;
 
   switch (tag) {
-    case V3DLib::Stmt::SET_READ_STRIDE:  seq << setStrideStmt(true,  s.stride_internal()); break;
-    case V3DLib::Stmt::SET_WRITE_STRIDE: seq << setStrideStmt(false, s.stride_internal()); break;
-    case V3DLib::Stmt::SEMA_INC:         seq << semaphore(true,  s.semaId());              break;
-    case V3DLib::Stmt::SEMA_DEC:         seq << semaphore(false, s.semaId());              break;
-    case V3DLib::Stmt::SEND_IRQ_TO_HOST: seq << sendIRQToHost();                       break;
-    case V3DLib::Stmt::SETUP_VPM_READ:   seq << s.setupVPMRead();                      break;
-    case V3DLib::Stmt::SETUP_VPM_WRITE:  seq << s.setupVPMWrite();                     break;
-    case V3DLib::Stmt::SETUP_DMA_READ:   seq << s.setupDMARead();                      break;
-    case V3DLib::Stmt::SETUP_DMA_WRITE:  seq << s.setupDMAWrite();                     break;
-    case V3DLib::Stmt::DMA_READ_WAIT:    seq << genWaitDMALoad();                      break;
-    case V3DLib::Stmt::DMA_WRITE_WAIT:   seq << genWaitDMAStore();                     break;
-    case V3DLib::Stmt::DMA_START_READ:   seq << startDMAReadStmt(s.address_internal());  break;
-    case V3DLib::Stmt::DMA_START_WRITE:  seq << startDMAWriteStmt(s.address_internal()); break;
+    case Stmt::SET_READ_STRIDE:  seq << setStrideStmt(true,  dma.stride_internal()); break;
+    case Stmt::SET_WRITE_STRIDE: seq << setStrideStmt(false, dma.stride_internal()); break;
+    case Stmt::SEND_IRQ_TO_HOST: seq << sendIRQToHost();                             break;
+    case Stmt::SETUP_VPM_READ:   seq << dma.setupVPMRead();                          break;
+    case Stmt::SETUP_VPM_WRITE:  seq << dma.setupVPMWrite();                         break;
+    case Stmt::SETUP_DMA_READ:   seq << dma.setupDMARead();                          break;
+    case Stmt::SETUP_DMA_WRITE:  seq << dma.setupDMAWrite();                         break;
+    case Stmt::DMA_READ_WAIT:    seq << genWaitDMALoad();                            break;
+    case Stmt::DMA_WRITE_WAIT:   seq << genWaitDMAStore();                           break;
+    case Stmt::DMA_START_READ:   seq << startDMAReadStmt(dma.address_internal());    break;
+    case Stmt::DMA_START_WRITE:  seq << startDMAWriteStmt(dma.address_internal());   break;
 
-    default:
-      ret = false;
-      break;
+    default: ret = false; break;
   }
 
   return ret;

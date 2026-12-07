@@ -7,7 +7,6 @@
 #include <iostream>
 #include <typeinfo>
 
-
 namespace V3DLib {
   using ::operator<<; // C++ weirdness
 
@@ -59,6 +58,7 @@ public:
       });
 
       Platform::compile::done();
+      m_settings.dump_code(*this);
     }
   }
 };
