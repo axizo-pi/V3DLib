@@ -3,7 +3,6 @@
 #include "Support/Settings.h"
 
 struct GravitySettings : public V3DLib::Settings {
-
   bool do_animate;
   bool output_orbits;
   int  kernel;
@@ -14,6 +13,7 @@ struct GravitySettings : public V3DLib::Settings {
   GravitySettings();
 
   bool init_params() override;
+  std::string dump() const;
 };
 
 extern struct GravitySettings settings;

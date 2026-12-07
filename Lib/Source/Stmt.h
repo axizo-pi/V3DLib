@@ -60,12 +60,10 @@ struct Stmt : public InstructionComment {
 
     GATHER_PREFETCH,
 
-    // DMA stuff
+    // DMA stuff - vc4
     SET_READ_STRIDE,
     SET_WRITE_STRIDE,
-    SEND_IRQ_TO_HOST,
-    SEMA_INC,
-    SEMA_DEC,
+    SEND_IRQ_TO_HOST, // This might be regarded as general vc4 functionality
     SETUP_VPM_READ,
     SETUP_VPM_WRITE,
     SETUP_DMA_READ,
@@ -75,7 +73,9 @@ struct Stmt : public InstructionComment {
     DMA_START_READ,
     DMA_START_WRITE,
 
-    BARRIER,
+    SEMA_INC, // vc4
+    SEMA_DEC, // vc4
+    BARRIER,  // v3d
 
     NUM_TAGS
   };
@@ -149,7 +149,14 @@ public:
   Tag tag;
   DMA::Stmt dma;
 
+public:  
+  std::string tag_str() const;
+  int  semaId() const;
+  void semaId(int val);
+
 private:
+  int m_semaId = 0;         //> Semaphore id for increment / decrement
+
   BExpr::Ptr m_where_cond;
 
   Expr::Ptr m_exp_a;

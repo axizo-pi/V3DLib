@@ -14,7 +14,7 @@ struct generated_kernels {
   std::vector<uint64_t> vc4;
   std::vector<uint64_t> vc6;
   std::vector<uint64_t> vc7;
-  std::vector<std::size_t> typelist;
+  std::vector<std::string> typelist;
 };
 
 
@@ -126,7 +126,6 @@ protected:
 
   VCType init_compile_struct();
   void generate_kernels(std::function<void()> f);
-  std::string  dump_typelist(bool cpp_format = false) const;
   void load_kernel(struct generated_kernels const &kernels);
 
 private:

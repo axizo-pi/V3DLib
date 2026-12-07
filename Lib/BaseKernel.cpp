@@ -19,6 +19,96 @@ namespace {
 
 int s_qpu_call_count =0;
 
+//////////////////////////////////////
+// TypeList support
+//////////////////////////////////////
+
+/**
+ * @brief Typelist value to string relation
+ *
+ * The issue here is that `size_t` has a different (obvious) size for 32 and 64 bits.
+ * String representations are used to overcome this.
+ */
+typedef std::vector<std::pair<std::string, std::size_t>> TypeListTable;
+
+TypeListTable typelist_table = {
+  { "Float"     , typeid(V3DLib::Float).hash_code()      },
+  { "Float::Ptr", typeid(V3DLib::Float::Ptr).hash_code() },
+  { "Int"       , typeid(V3DLib::Int).hash_code()        },
+  { "Int::Ptr"  , typeid(V3DLib::Int::Ptr).hash_code()   }
+};
+
+
+std::string type_to_str(std::size_t type) {
+  for (auto const &p : typelist_table) {
+    if (type == p.second) {
+      return p.first;
+    }
+  }
+
+  Log::cerr << "type_to_str() string not found for type " << type << thrw;
+  return "";
+}
+
+
+std::size_t str_to_type(std::string str) {
+  for (auto const &p : typelist_table) {
+    if (str == p.first) {
+      return p.second;
+    }
+  }
+
+  Log::cerr << "str_to_type() type not found for string '" << str << "'" << thrw;
+  return 0;
+}
+
+
+std::vector<std::size_t> str_to_type(std::vector<std::string> const &str_list) {
+  std::vector<std::size_t> ret;
+  for (auto const &str : str_list) {
+    ret.push_back(str_to_type(str));
+  }
+  return ret;
+}
+
+
+/**
+ * @brief Generate the typelist
+ *
+ * @param typelist   list of type data values to output.
+ * @param cpp_format if `true, generate C++ output; if `false` (default), generate for dump output.
+ */
+std::string dump_typelist(std::vector<std::size_t> const &typelist, bool cpp_format = false) {
+/*  
+  if (cpp_format) {
+    Log::warn << "TypeListTable:";
+    for (auto const &p : typelist_table) {
+      Log::warn << "{" << p.first << ", " << p.second << "}";
+    }
+  }
+*/
+  std::string ret;
+
+  for (int i = 0; i < (int) typelist.size(); ++i) {
+    if (cpp_format) {
+      ret << "  \"" << type_to_str(typelist[i]) << "\"";
+
+      if (i < (int) typelist.size() - 1) {
+        ret << ",\n";
+      } else {
+        ret << "\n";
+      }
+
+    } else {
+      ret << typelist[i] << "ul"
+          << " (" << type_to_str(typelist[i]) << ")"
+          << ", ";
+    }
+  }
+
+  return ret;
+}
+
 }  // anon namespace
 
 
@@ -138,6 +228,8 @@ BaseKernel &BaseKernel::setMaxQPUs() {
 
 
 /**
+ * @brief Call the best run option from previous depending on settings and compile options
+ *
  * ==================================================
  * Notes
  * -----
@@ -147,6 +239,7 @@ BaseKernel &BaseKernel::setMaxQPUs() {
  *   code is about 1%.
  */
 void BaseKernel::run(bool wait_complete) {
+  //cdebug << "Called BaseKernel::run()";
   assert(m_compile.get() != nullptr);
 
   if (Platform::use_main_memory()) {
@@ -197,8 +290,6 @@ void BaseKernel::run(bool wait_complete) {
 
     m_settings.stopPerfCounters();
   }
-
-  m_settings.dump_code(*this);
 }
 
 
@@ -374,7 +465,7 @@ void BaseKernel::generate_kernels(std::function<void()> f) {
   compile.reset(new vc4::Compile);
   compile->compile(f);
   ret << compile->dump_kernel_hex();
-  m_typelist.clear();                 // typelist if filled 3 times here, need to clear the interim values
+  m_typelist.clear();                 // typelist is filled 3 times here, need to clear the interim values
 
   ret << "}, {\n"
       << "  // kernel hex output for vc6\n";
@@ -400,10 +491,10 @@ void BaseKernel::generate_kernels(std::function<void()> f) {
   //
   // Generate the typelist
   //
-  Log::info << "Types: " << dump_typelist();
+  Log::info << "Types: " << dump_typelist(m_typelist);
 
   ret << "  // Generated typelist\n"
-      << dump_typelist(true)
+      << dump_typelist(m_typelist, true)
       << "}\n};\n";
 
   m_typelist.clear();
@@ -421,65 +512,12 @@ std::string BaseKernel::generated_kernels() const {
 }
 
 
-/**
- * @brief Generate the typelist
- *
- * With param `false`, this can be used for dump output.
- */
-std::string BaseKernel::dump_typelist(bool cpp_format) const {
-  auto f_hash    = typeid(V3DLib::Float).hash_code();
-  auto fptr_hash = typeid(Float::Ptr).hash_code();
-  auto i_hash    = typeid(Int).hash_code();
-  auto iptr_hash = typeid(Int::Ptr).hash_code();
-
-  auto type_to_str = [&] (std::size_t type) -> std::string {
-    if (f_hash == type) {
-      return "Float";
-    } else if (fptr_hash == type) {
-      return "Float::Ptr";
-    } else if (i_hash == type) {
-      return "Int";
-    } else if (iptr_hash == type) {
-      return "Int::Ptr";
-    }
-    return "Unknown";  
-  };
-
-  std::string ret;
-
-  for (int i = 0; i < (int) m_typelist.size(); ++i) {
-    if (cpp_format) {
-      ret << "  " << m_typelist[i] << "ul";
-
-      if (i < (int) m_typelist.size() - 1) {
-        ret << ",";
-      } else {
-        ret << " ";
-      }
-
-      ret << " // " << type_to_str(m_typelist[i]) << "\n";
-    } else {
-      ret << m_typelist[i] << "ul"
-          << " (" << type_to_str(m_typelist[i]) << ")"
-          << ", ";
-    }
-  }
-
-  return ret;
-}
-
-
 void BaseKernel::load_kernel(struct generated_kernels const &kernels) {
   VCType select_kernel =  init_compile_struct();
   auto &code = compile().code_struct().code();
 
-/*
-  warn << "Called BaseKernel::load_kernel(); "
-       << "run_type: " << m_settings.run_type  << ", "
-       << "select_kernel: " << select_kernel;
   warn << "code size pre: " << code.size() << ", "
        << "typelist pre: "  << m_typelist.size();
-*/
 
   switch (select_kernel) {
     case VCType::vc4:
@@ -497,11 +535,10 @@ void BaseKernel::load_kernel(struct generated_kernels const &kernels) {
   }
 
   assert(!kernels.typelist.empty());
-  m_typelist = kernels.typelist;
-/*
+  m_typelist = str_to_type(kernels.typelist);
+
   warn << "code size post: " << code.size() << ", "
        << "typelist post: "  << m_typelist.size();
-*/
 }
 
 }  // namespace V3DLib

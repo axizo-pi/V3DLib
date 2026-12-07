@@ -7,23 +7,29 @@
 namespace V3DLib {
 
 void BaseSettings::dump_code(BaseKernel &k) {
+  //cdebug << "Called BaseSettings::dump_code()";
+  if (!output_code) return; 
+
+  //
   // For multiple calls here (entirely possible, HeatMap does this),
-  // this will prevent dumping the v3d code (mnemonics, actually) on every call.
-  if (output_code) {
-    if (output_count == 0) {
-      cdebug << "BaseSettings::process() outputting code";
+  // this test prevents dumping code on every call.
+  //
+  // NOTE: Code dump now called on compile(); not expecting multiple calls to occur.
+  //       TODO consider removing and moving this method to `BaseKernel`.
+  //
+  if (output_count == 0) {
+    cdebug << "BaseSettings::dump_code() outputting code";
 
-      assert(!name.empty());
-      std::string code_filename = name + "_code.txt";
-      //warn << "BaseSettings::process() code_filename: " << code_filename;
+    assert(!name.empty());
+    std::string code_filename = name + "_code.txt";
+    //warn << "BaseSettings::process() code_filename: " << code_filename;
 
-      to_file(code_filename.c_str(), k.dump());
-    } else if (output_count == 1) {
-      warn << "Not outputting code more than once";
-    }
-
-    output_count++;
+    to_file(code_filename.c_str(), k.dump());
+  } else if (output_count == 1) {
+    warn << "Not outputting code more than once";
   }
+
+  output_count++;
 }
 
 

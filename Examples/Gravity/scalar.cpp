@@ -2,7 +2,6 @@
 #include "animate.h"
 #include "settings.h"       // num_entities
 #include "Support/basics.h"
-//#include "global/Timer.h"
 
 using namespace std;
 using namespace V3DLib;
@@ -128,15 +127,15 @@ void scalar_step() {
       }
     }
 
-    o[m1_idx].e[3] += a_g.e[0] * dt;
-    o[m1_idx].e[4] += a_g.e[1] * dt;
-    o[m1_idx].e[5] += a_g.e[2] * dt;
+    o[m1_idx].e[3] += a_g.e[0] * day_s;
+    o[m1_idx].e[4] += a_g.e[1] * day_s;
+    o[m1_idx].e[5] += a_g.e[2] * day_s;
   }
 
   for (size_t entity_idx = 0; entity_idx < o.size(); entity_idx++) {
-    o[entity_idx].e[0] += o[entity_idx].e[3] * dt;
-    o[entity_idx].e[1] += o[entity_idx].e[4] * dt;
-    o[entity_idx].e[2] += o[entity_idx].e[5] * dt;
+    o[entity_idx].e[0] += o[entity_idx].e[3] * day_s;
+    o[entity_idx].e[1] += o[entity_idx].e[4] * day_s;
+    o[entity_idx].e[2] += o[entity_idx].e[5] * day_s;
   }
 }
 
@@ -162,7 +161,7 @@ void scalar_run(Image &img) {
     plot_image(img);           // Update orbits image
     save_animate(plot_image);
 
-    t += BATCH_STEPS*dt;
+    t += BATCH_STEPS * day_s;
   }
 
   save_animate(plot_image, true);

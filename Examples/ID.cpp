@@ -32,7 +32,7 @@ int main(int argc, const char *argv[]) {
 
   k.setNumQPUs(numQPUs);
 
-   // Allocate and initialise array shared between ARM and GPU
+  // Allocate and initialise array shared between ARM and GPU
   Int::Array result(16*numQPUs);                  // QPU index
   result.fill(-1);
 

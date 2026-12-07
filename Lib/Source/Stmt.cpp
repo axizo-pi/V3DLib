@@ -11,18 +11,43 @@ using namespace string;
 
 namespace {
 
-const char *dump_stmt_tag(Stmt::Tag tag) {
-  switch(tag) {
-    case Stmt::SEQ:     return "SEQ";
-    case Stmt::WHERE:   return "WHERE";
-    case Stmt::WHILE:   return "WHILE";
-    case Stmt::FOR:     return "FOR";
-     // Add other tags here as required
+typedef std::vector<std::pair<Stmt::Tag, std::string>> TagList;
 
-    default:
-      cerr << "dump_stmt_tag() unhandled tag: " << tag;
-      return "<UNKNOWN>";
+TagList tag_list = {
+  { Stmt::SEQ,              "SEQ" },
+  { Stmt::WHERE,            "WHERE" },
+  { Stmt::WHILE,            "WHILE" },
+  { Stmt::FOR,              "FOR" },
+  { Stmt::GATHER_PREFETCH,  "GATHER_PREFETCH" },
+  { Stmt::LOAD_RECEIVE,     "LOAD_RECEIVE" },
+  { Stmt::SET_READ_STRIDE,  "SET_READ_STRIDE" },
+  { Stmt::SET_WRITE_STRIDE, "SET_WRITE_STRIDE" },
+  { Stmt::SEND_IRQ_TO_HOST, "SEND_IRQ_TO_HOST" },
+  { Stmt::SETUP_VPM_READ,   "SETUP_VPM_READ" },
+  { Stmt::SETUP_VPM_WRITE,  "SETUP_VPM_WRITE" },
+  { Stmt::SETUP_DMA_READ,   "SETUP_DMA_READ" },
+  { Stmt::SETUP_DMA_WRITE,  "SETUP_DMA_WRITE" },
+  { Stmt::DMA_READ_WAIT,    "DMA_READ_WAIT" },
+  { Stmt::DMA_WRITE_WAIT,   "DMA_WRITE_WAIT" },
+  { Stmt::DMA_START_READ,   "DMA_START_READ" },
+  { Stmt::DMA_START_WRITE,  "DMA_START_WRITE" },
+
+  { Stmt::SEMA_INC,         "SEMA_INC" },
+  { Stmt::SEMA_DEC,         "SEMA_DEC" },
+  { Stmt::BARRIER,          "BARRIER" }
+};
+
+
+/**
+ * @brief Convert a statement tag to string representation
+ */
+std::string tag_to_string(Stmt::Tag tag) {
+  for (auto const &p : tag_list) {
+    if (tag == p.first) return p.second;
   }
+
+  cerr << "tag_to_string() could not find string for tag " << tag << thrw;
+  return "";
 }
 
 }  // anon namespace
@@ -149,7 +174,7 @@ Stmt::Array const &Stmt::body() const {
     "Body-statement only valid for SEQ, WHILE and FOR");
 
   if (m_stmts_a.empty() || !m_stmts_b.empty()) {
-    warn << "body for tag " << dump_stmt_tag(tag) << " must have then-block and no else-block"
+    warn << "body for tag " << tag_to_string(tag) << " must have then-block and no else-block"
          << thrw;
   }
 
@@ -353,17 +378,13 @@ std::string Stmt::disp_intern(int seq_depth, bool show_comments) const {
       // There is no ELSE for while. TODO: check, code elsewhere says otherwise
     break;
 
-    case GATHER_PREFETCH:  ret << "GATHER_PREFETCH"; break;
-    case FOR:              ret << "FOR";             break;
-    case LOAD_RECEIVE:     ret << "LOAD_RECEIVE";    break;
-    case BARRIER:          ret << "BARRIER";         break;
-
     default: {
-      std::string tmp = DMA::dump_tag(tag);   // Check for unhandled DMA stuff
+      std::string tmp = tag_to_string(tag);
 
-      if (!tmp.empty()) {                     // DMA
+      if (!tmp.empty()) {
         ret << tmp;
-      } else {                                // Unknown tag
+      } else {
+        // Unknown tag
         std::string msg;
         msg << "Stmt::disp_intern() " << "Unknown tag '" << tag << "'";
 
@@ -394,7 +415,6 @@ Stmt::Ptr Stmt::create(Tag in_tag) {
 
 
 Stmt::Ptr Stmt::create(Tag in_tag, Expr::Ptr e0, Expr::Ptr e1) {
-  // Intention: assert(!DMA::Stmt::is_dma_tag(in_tag);  - and change default below
   Ptr ret(new Stmt(in_tag));
 
   switch (in_tag) {
@@ -587,6 +607,20 @@ int Stmts::lastUniform(bool do_dump) {
 std::string Stmts::dump() const {
   bool do_line_numbers = LibSettings::dump_line_numbers();
   return Parent::dump(do_line_numbers);
+}
+
+
+std::string Stmt::tag_str() const {
+  return tag_to_string(tag);
+}
+
+
+int Stmt::semaId() const { return m_semaId; }
+
+void Stmt::semaId(int val) {
+  assert(0 <= val && val < 16);
+  assert(tag == SEMA_INC || tag == SEMA_DEC);
+  m_semaId = val;
 }
 
 }  // namespace V3DLib

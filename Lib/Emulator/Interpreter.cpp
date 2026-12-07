@@ -536,8 +536,8 @@ void exec(InterpreterState &is, int core_index) {
       execLoadReceive(s, stmt->address());
       break;
 
-    case Stmt::SEMA_INC: if (is.sema_inc(stmt->dma.semaId())) s->stack << stmt; break;
-    case Stmt::SEMA_DEC: if (is.sema_dec(stmt->dma.semaId())) s->stack << stmt; break;
+    case Stmt::SEMA_INC: if (is.sema_inc(stmt->semaId())) s->stack << stmt; break;
+    case Stmt::SEMA_DEC: if (is.sema_dec(stmt->semaId())) s->stack << stmt; break;
 
     default:
       if (!dma_exec(is, s, stmt)) {

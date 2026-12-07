@@ -59,6 +59,7 @@ Instr itof(Reg dst, RegOrImm const &src);
 Instr branch(Label label);
 Instr label(Label in_label);
 
+Instr semaphore(bool is_inc, int semaId);
 Instr barrier();
 
 //
