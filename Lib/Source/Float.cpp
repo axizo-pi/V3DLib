@@ -494,12 +494,10 @@ FloatExpr sqrt_f(FloatExpr x) {
  * Int is a signed value by syntax, here it is regarded as unsigned.
  */
 FloatExpr UnsignedtoFloat(IntExpr a) {
-  using namespace functions;
-
   if (Platform::compile::for_vc4()) {
-    return vc4::u_to_f(a);
+    return functions::vc4::u_to_f(a);
   } else {
-    return v3d::u_to_f(a);
+    return functions::v3d::u_to_f(a);
   }
 }
 
@@ -510,12 +508,10 @@ FloatExpr UnsignedtoFloat(IntExpr a) {
  * `v3d` has a hardware floor() operation, and is therefore a one-liner.
  */
 FloatExpr ffloor(FloatExpr x) {
-  using namespace functions;
-
   Float ret;
 
   if (Platform::compile::for_vc4()) {
-    ret = vc4::ffloor(x);
+    ret = V3DLib::vc4::ffloor(x);
   } else {
     // v3d
     ret = ffloor_op(x);  comment("ffloor() v3d");
@@ -532,12 +528,10 @@ FloatExpr ffloor(FloatExpr x) {
  *
  */
 FloatExpr cos(FloatExpr x) {
-  using namespace functions;
-
   if (Platform::compile::for_vc4()) {
-    return vc4::cos(x);
+    return functions::vc4::cos(x);
   } else {
-    return v3d::sin(0.25f - x);
+    return functions::v3d::sin(0.25f - x);
   }
 }
 
@@ -549,12 +543,10 @@ FloatExpr cos(FloatExpr x) {
  *
  */
 FloatExpr sin(FloatExpr x) {
-  using namespace functions;
-
   if (Platform::compile::for_vc4()) {
-    return vc4::sin(x);
+    return functions::vc4::sin(x);
   } else {
-    return v3d::sin(x);
+    return functions::v3d::sin(x);
   }
 }
 

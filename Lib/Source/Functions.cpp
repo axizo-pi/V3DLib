@@ -1,4 +1,6 @@
 /******************************************************************************
+ * /file
+ *
  * Function Library for functions at the source language level
  *
  * These are not actual functions but generate inlined code.
@@ -6,9 +8,7 @@
  *
  ******************************************************************************/
 #include "Functions.h"
-#include "vc4/Functions.h"
 #include "Lang.h"
-#include "vc4/DMA/VPMArray.h"
 #include "Support/Platform.h"
 #include "LibSettings.h"
 #include "GlobalConstants.h"  // MinInf()
@@ -272,15 +272,6 @@ IntExpr integer_division_f(IntExpr in_a, IntExpr in_b) {
 /** @} */ // end of group SourceLanguage
 
 
-/**
- * Collects all operations and functions which are specific to `vc4`.
- *
- * Many operations, which are implemented in hardware on `v3d`, are missing on `vc4`.
- * Essential operations are implemented here as functions.
- *
- * Usually, these operations are not called directly.
- * Call the top-level functions instead in `Int.h` and `Float.h`.
- */
 namespace vc4 {
 
 /**
@@ -324,61 +315,6 @@ FloatExpr u_to_f(IntExpr a) {
     ret += 1.0f;
   End
 */
-  return ret;
-}
-
-
-/**
- * @brief Implementation of ffloor() in source language for vc4.
- *
- * Also called explicitly in unit tests on `v3d`.
- *
- * Relies on IEEE 754 specs for 32-bit floats.
- * Special values (Nan's, Inf's) are ignored
- */
-FloatExpr ffloor(FloatExpr in_x) {
-  Float ret;
-
-  Float x = in_x;
-  Int sign;
-  Int exp;
-  Int significand;
-  float_fields(x, sign, exp, significand);
-
-  Int frac = (significand >> exp);
-
-  //
-  // Clear the fractional part of the mantissa
-  //
-  // Helper for better readability.
-  //
-  // TODO: freaking ugly and prob not necessary; see if can be cleaned up
-  //
-  auto zap_mantissa  = [&exp] (Float &x) -> FloatExpr {
-    int const SIZE_MANTISSA = 23;
-    Int fraction_mask = (1 << (SIZE_MANTISSA - exp)) - 1;
-
-    Float ret;
-    ret.as_float(x.as_int() & ~(fraction_mask + 0));
-    return ret;
-  };
-
-  ret = x;  // result same as input for exp > 23 bits and whole-integer negative values
-  comment("Start ffloor()");
-
-  Where (exp <= 23)
-    Where (x >= 1)
-      ret = zap_mantissa(x);
-      //Int dummy = 1;
-    Else Where (x >= 0)
-      ret = 0.0f;
-    Else Where (x >= -1.0f)
-      ret = -1.0f;
-    Else Where (x < -1.0f && (frac != 0))
-      ret = zap_mantissa(x) - 1;
-    End End End End
-  End
-
   return ret;
 }
 
@@ -439,99 +375,6 @@ FloatExpr cos(FloatExpr x_in) {
  */
 FloatExpr sin(FloatExpr x_in) {
   return vc4::cos(0.25f - x_in);
-}
-
-
-/**
- * @brief barrier implementation for `vc4`
- *
- * This uses VPM as shared memory
- * You can't assume that `QPU 0` enters this routine first.
- *
- * **Not working properly**. **TODO:** Need to rethink.
- *
- * ---------------------------------------------
- *
- * Notes
- * -----
- *
- * - This code is for `vc4`. `v3d` has a hardware `barrier` operation, which
- *   is much more convenient.
- */
-void barrier() {
-  assert(Platform::compile::for_vc4());
-
-  //
-  // 'I' refers to the QPU that grabbed the mutex.
-  // 'We' refers to all other QPU's participating.
-  //
-
-  nop(1);   header("vc4 barrier");
-
-  If (numQPUs() != 1)                     // Don't bother if only one QPU
-    Int mask = (1 << numQPUs()) - 1;
-
-    vpm.set(0, 0);
-    mutex_acquire();   comment("mutex_acquire");
-
-    Int tmp = vpm.get(0);
-    While (tmp != mask)
-      vpm.set(0, tmp | (1<< me()));
-
-      mutex_release();
-      mutex_acquire();
-
-      tmp = vpm.get(0);
-    End
-
-    mutex_release();
-
-    //
-    // There is a nonzero possibility  here in that the first released QPU's
-    // overwrite vpm(0) with DMA transfers.
-    //
-    // Not apparent yet if I have to deal with that.
-    // For the time being, assume that the loop is fast enough before any
-    // DMA transfers happen.  
-    // Also, DMA transfers use vertical layout, perhaps this is enough
-    // to prevent any overwrites.
-    //
-  End
-}
-
-
-/**
- * @brief Get a mutex for `vc4`.
- *
- * This operation is specific to `vc4`.
- * It is not used in the `V3DLib` code, but it does feature in the unit tests.
- */
-void mutex_acquire() {
-  assert(Platform::compile::for_vc4());
-
-  Expr::Ptr dummy = mkVar(Var(DUMMY));
-  Expr::Ptr mutex = mkVar(Var(MUTEX_ACQUIRE));  // Read A/B
-
-  Stmt::Ptr ptr = Stmt::create_assign(dummy, mutex);
-  stmtStack().push(ptr);
-}
-
-
-/**
- * @brief Release a mutex for `vc4`.
- *
- * This operation is specific to `vc4`.
- * It is not used in the `V3DLib` code, but it does feature in the unit tests.
- *
- * **NOTE:** Can't use DUMMY as src var. Fails on Target translation.
- */
-void mutex_release() {
-  assert(Platform::compile::for_vc4());
-
-  Expr::Ptr mutex = mkVar(Var(MUTEX_RELEASE));  // Write A/B
-
-  Stmt::Ptr ptr = Stmt::create_assign(mutex, IntExpr(0).expr());
-  stmtStack().push(ptr);
 }
 
 } // namespace vc4
@@ -897,5 +740,24 @@ void nop(int num) {
   assert(num >= 0);
   stmtStack() << Stmt::create(Stmt::NOP, nullptr, IntExpr(num).expr());
 }
+
+
+/** @addtogroup SourceLanguage
+ *  @{
+ */
+
+
+/**
+ * @brief Generic version of `barrier()`
+ */
+void barrier() {
+  if (Platform::compile::for_vc4()) {
+    vc4::barrier_vpm();  // Stmt::BARRIER is not passed on for `vc4`
+  } else {
+    functions::v3d::barrier();
+  }
+}
+
+/** @} */ // end of group SourceLanguage
 
 }  // namespace V3DLib

@@ -237,7 +237,7 @@ void complex_kernel(Complex::Ptr input, Complex::Ptr result) {
 
 
 void floor_kernel_vc4(Float::Ptr result, Float::Ptr input, Int numValues) {
-  using namespace functions;
+  using namespace V3DLib;
 
   For (Int n = 0, n < numValues, n += 16)
     *result = vc4::ffloor(*input);

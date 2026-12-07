@@ -2,6 +2,7 @@
 #define _V3DLIB_SOURCE_FUNCTIONS_H_
 #include "Int.h"
 #include "Float.h"
+#include "vc4/Functions.h"
 #include "StmtStack.h"  // StackCallback
 
 namespace V3DLib {
@@ -25,14 +26,11 @@ inline IntExpr operator-(IntExpr a) { return two_complement(a); }
 namespace vc4 {
 
 FloatExpr u_to_f(IntExpr a);
-FloatExpr ffloor(FloatExpr x);
 FloatExpr cos(FloatExpr x_in);
 FloatExpr sin(FloatExpr x_in);
-void barrier();
 
-void mutex_acquire();
-void mutex_release();
-}
+
+} // namespace vc4
 
 namespace v3d {
 
@@ -64,6 +62,7 @@ void set_at(Int &dst, Int n, Int const &src);
 void set_at(Float &dst, Int n, Float const &src);
 
 void nop(int num);
+void barrier();
 
 }  // namespace V3DLib
 

@@ -3,7 +3,9 @@
 #include "Source/Stmt.h"
 #include "Source/StmtStack.h"
 #include "DMA/Operations.h"
+#include "DMA/VPMArray.h"
 #include "Support/Platform.h"
+#include "../Source/Functions.h"  // nop(), functions::float_fields()
 
 /**
  * @file
@@ -12,6 +14,19 @@
  */
 
 namespace V3DLib {
+
+
+/**
+ * @namespace V3DLib::vc4
+ *
+ * Collects all operations and functions which are specific to `vc4`.
+ *
+ * Many operations, which are implemented in hardware on `v3d`, are missing on `vc4`.
+ * Essential operations are implemented here as functions.
+ *
+ * Usually, these operations are not called directly.
+ * Call the top-level functions instead in `Int.h` and `Float.h`.
+ */
 namespace vc4 {
 namespace {
 
@@ -79,6 +94,106 @@ void wait_qpu() {
 
 
 /**
+ * @brief Implementation of ffloor() in source language for vc4.
+ *
+ * Also called explicitly in unit tests on `v3d`.
+ *
+ * Relies on IEEE 754 specs for 32-bit floats.
+ * Special values (Nan's, Inf's) are ignored
+ */
+FloatExpr ffloor(FloatExpr in_x) {
+  Float ret;
+
+  Float x = in_x;
+  Int sign;
+  Int exp;
+  Int significand;
+  functions::float_fields(x, sign, exp, significand);
+
+  Int frac = (significand >> exp);
+
+  //
+  // Clear the fractional part of the mantissa
+  //
+  // Helper for better readability.
+  //
+  // TODO: freaking ugly and prob not necessary; see if can be cleaned up
+  //
+  auto zap_mantissa  = [&exp] (Float &x) -> FloatExpr {
+    int const SIZE_MANTISSA = 23;
+    Int fraction_mask = (1 << (SIZE_MANTISSA - exp)) - 1;
+
+    Float ret;
+    ret.as_float(x.as_int() & ~(fraction_mask + 0));
+    return ret;
+  };
+
+  ret = x;  // result same as input for exp > 23 bits and whole-integer negative values
+  comment("Start ffloor()");
+
+  Where (exp <= 23)
+    Where (x >= 1)
+      ret = zap_mantissa(x);
+      //Int dummy = 1;
+    Else Where (x >= 0)
+      ret = 0.0f;
+    Else Where (x >= -1.0f)
+      ret = -1.0f;
+    Else Where (x < -1.0f && (frac != 0))
+      ret = zap_mantissa(x) - 1;
+    End End End End
+  End
+
+  return ret;
+}
+
+
+/**
+ * @brief Get a mutex for `vc4`.
+ *
+ * This operation is specific to `vc4`.
+ * It is not used in the `V3DLib` code, but it does feature in the unit tests.
+ */
+void mutex_acquire() {
+  assert(Platform::compile::for_vc4());
+
+  Expr::Ptr dummy = mkVar(Var(DUMMY));
+  Expr::Ptr mutex = mkVar(Var(MUTEX_ACQUIRE));  // Read A/B
+
+  Stmt::Ptr ptr = Stmt::create_assign(dummy, mutex);
+  stmtStack().push(ptr);
+}
+
+
+/**
+ * @brief Release a mutex for `vc4`.
+ *
+ * This operation is specific to `vc4`.
+ * It is not used in the `V3DLib` code, but it does feature in the unit tests.
+ *
+ * **NOTE:** Can't use DUMMY as src var. Fails on Target translation.
+ */
+void mutex_release() {
+  assert(Platform::compile::for_vc4());
+
+  Expr::Ptr mutex = mkVar(Var(MUTEX_RELEASE));  // Write A/B
+
+  Stmt::Ptr ptr = Stmt::create_assign(mutex, IntExpr(0).expr());
+  stmtStack().push(ptr);
+}
+
+
+void sema_signal(int sema_id) {
+  semaInc(sema_id);
+}
+
+
+void sema_wait(int sema_id) {
+  semaDec(sema_id);
+}
+
+
+/**
  *
  * Source: https://stackoverflow.com/a/6332417/1223531
  * Couldn't resist downloading the semaphores book as well. Will actually read it.
@@ -90,25 +205,90 @@ void wait_qpu() {
  * 1.Variable 'count' in main mem, pointed to by param `p_count`, should be initialized to 0.
  */
 void barrier(Int::Ptr p_count) {
-  assert(Platform::compile::for_vc7());
+  assert(Platform::compile::for_vc4());
 
-  Int n = numQPUs();     // the number of 'threads'
+  // Line comments are from the original example
+
+  Int n = numQPUs();          // the number of 'threads'
   // Note 1: count = 0
-  int id_mutex   = 1;    // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
-  int id_barrier = 0;    // Semaphore(0)
+  int id_mutex   = 1;         // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
+  int id_barrier = 0;         // Semaphore(0)
 
-  vc4::semaDec(id_mutex);     // mutex.wait()
-  Int count = *p_count;  //count = count + 1
-  count++;
-  *p_count = count;
+  semaDec(id_mutex);          // mutex.wait(); following indent inentional.
+    //
+    // What is happening here, is that a value in main memory is incremented.
+    // This is costly for the operation; hoping it is not excessive.
+    //
+    Int count = *p_count;       // count = count + 1
+    count++;
+    *p_count = count;
   vc4::semaInc(id_mutex);     // mutex.signal()
 
   If (count == n)
     vc4::semaInc(id_barrier); // barrier.signal() # unblock ONE thread
   End
 
-  vc4::semaDec(id_barrier);     // barrier.wait()
-  vc4::semaInc(id_barrier);     // barrier.signal() # once we are unblocked, it's our duty to unblock the next thread
+  semaDec(id_barrier);        // barrier.wait()
+  semaInc(id_barrier);        // barrier.signal() # once we are unblocked, it's our duty to unblock the next thread
+}
+
+
+/**
+ * @brief barrier implementation for `vc4`, using VPM as shared memory
+ *
+ * You can't assume that `QPU 0` enters this routine first.
+ *
+ * ---------------------------------------------
+ * Notes
+ * -----
+ *
+ * - This code is for `vc4`. `v3d` has a hardware `barrier` operation, which
+ *   is much more convenient.
+ *
+ * - **Not working properly**.  
+ *   In `Gravity`: Appears to work most of the time, after many kernel calls it fails
+ *   and QPU memory can not be allocated.  
+ *   **TODO:** Need to rethink.
+ */
+void barrier_vpm() {
+  assert(Platform::compile::for_vc4());
+
+  //
+  // 'I' refers to the QPU that grabbed the mutex.
+  // 'We' refers to all other QPU's participating.
+  //
+
+  nop(1);   header("vc4 barrier");
+
+  If (numQPUs() != 1)                     // Don't bother if only one QPU
+    Int mask = (1 << numQPUs()) - 1;
+
+    vpm.set(0, 0);
+    mutex_acquire();   comment("mutex_acquire");
+
+    Int tmp = vpm.get(0);
+    While (tmp != mask)
+      vpm.set(0, tmp | (1<< me()));
+
+      mutex_release();
+      mutex_acquire();
+
+      tmp = vpm.get(0);
+    End
+
+    mutex_release();
+
+    //
+    // There is a nonzero possibility  here in that the first released QPU's
+    // overwrite vpm(0) with DMA transfers.
+    //
+    // Not apparent yet if I have to deal with that.
+    // For the time being, assume that the loop is fast enough before any
+    // DMA transfers happen.  
+    // Also, DMA transfers use vertical layout, perhaps this is enough
+    // to prevent any overwrites.
+    //
+  End
 }
 
 

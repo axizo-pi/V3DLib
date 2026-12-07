@@ -1,11 +1,21 @@
 #ifndef _V3DLIB_VC4_FUNCTIONS_H_
 #define _V3DLIB_VC4_FUNCTIONS_H_
 #include "Source/Int.h"
+#include "Source/Float.h"
 
 namespace V3DLib {
 namespace vc4 {
 
+FloatExpr ffloor(FloatExpr x);
+
+void mutex_acquire();
+void mutex_release();
+
+void sema_signal(int sema_id);
+void sema_wait(int sema_id);
+
 void barrier(Int::Ptr p_count);
+void barrier_vpm();
 
 void kernelFinish();
 

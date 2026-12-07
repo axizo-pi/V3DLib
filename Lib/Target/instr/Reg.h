@@ -83,6 +83,13 @@ struct Reg {
   bool can_write(bool check = false) const;
   bool is_rf_reg() const { return tag == REG_A || tag == REG_B; }
   bool is_special() const { return tag == SPECIAL; }
+
+
+  /**
+   * @brief Check if register is rf or an accumulator
+   */
+  bool is_regular() const { return is_rf_reg() || tag == ACC; }
+
   RegTag regfile() const; 
 
   std::string dump() const;
