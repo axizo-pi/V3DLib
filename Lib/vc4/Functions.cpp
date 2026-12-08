@@ -209,7 +209,7 @@ void barrier(Int::Ptr p_count) {
 
   // Line comments are from the original example
 
-  nop(1);                     header("vc4 barrier");
+  nop();                      header("vc4 barrier");
 
   Int n = numQPUs();          // the number of 'threads'
   // Note 1: count = 0
@@ -224,7 +224,7 @@ void barrier(Int::Ptr p_count) {
     // This is costly for the operation; hoping it is not excessive.
     //
     Int count = *p_count;     // count = count + 1
-    count++;
+    count++;                  comment("Increment count");
     *p_count = count;         footer("End update barrier count");
   vc4::semaInc(id_mutex);     // mutex.signal()
 

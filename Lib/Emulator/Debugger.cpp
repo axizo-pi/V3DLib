@@ -392,8 +392,9 @@ void Debugger::step(int qpu_num, int numQPUs) {
   if (!do_step) return;
 
   cout << "=============================================\n"
-       << "QPU: " << qpu_num << "\n"
-       << "PC : " << s->pc << "\n\n"
+       << "QPU: " << qpu_num << " " << s->dump_runstate() << "\n"
+       << "PC : " << s->pc   << "\n"
+       << "\n"
        << cur_instr_block(cur_pc);
 
   if (has_disp_regs) {

@@ -3,6 +3,7 @@
 #include "vc4/RegisterMap.h"
 #include "LibSettings.h"
 #include "Support/Helpers.h"
+#include "support/support.h"
 
 using namespace Log;
 using namespace V3DLib;
@@ -35,14 +36,18 @@ void barrier_vpm_kernel(Int::Ptr ret) {
 void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
   assert(Platform::compile::for_vc4());
 
-  // TODO: Initialize semaphores; must be done only once
-  vc4::sema_signal(1);  // Set sema barrier
+  nop();                           header("Start barrier_kernel");
+
+  If (me() == 0)
+    // Initialize semaphores; must be done only once
+    vc4::sema_signal(1);           sub_header("Init sema(1)"); // Set sema barrier
+  End
 
   Int val      = me();
   Int::Ptr dst = ret + (me()*16);
 
   vc4::barrier(sema_count);        comment("barrier");
-  *dst = val;
+  *dst = val;                      footer("Done barrier_kernel");
 }
 
 
@@ -289,14 +294,18 @@ TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
     sema_count.fill(0);
 
     auto k = compile(barrier_kernel);
+    to_file("barrier_kernel.txt", k.dump());
 
     //INFO("Single QPU");
-    numQPUs = 2;
+    numQPUs = 12;
     init_arrays(result, expected, numQPUs);
     k.load(&result, &sema_count);
     k.setNumQPUs(numQPUs);
-    //k.run();
-    k.emu(true);
+    k.run();
+    //k.emu(true);
+    warn << "result: "     << dump_array(result, 16);
+    warn << "sema_count: " << dump_array(sema_count, 16);
+
     REQUIRE(result == expected);
   }
 }
