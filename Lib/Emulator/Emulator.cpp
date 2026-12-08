@@ -547,7 +547,10 @@ void emulate(
         s.upkeep(state);
 
         Instr const instr = instrs.get(s.pc);
+
+        debugger.store_used_regs(instr, s, true);
         run_instruction(s, state, instr);
+        debugger.store_used_regs(instr, s, false);
 
         debugger.step(i, numQPUs);
 

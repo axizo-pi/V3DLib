@@ -7,14 +7,16 @@ namespace V3DLib {
 
 std::string Debugger::show_state() const {
   auto yes_no = [] (bool val) -> std::string {
-    return (val?"yes":"no");
+    return (val?"yes":"no ");
   };
 
   std::string ret;
 
-  ret << "  Display semaphores:  " << yes_no(disp_sema)       << "\n"
-      << "  Display QPU state :  " << yes_no(disp_qpu_state)  << "\n"
-      << "  Display VPM       :  " << yes_no(disp_vpm);
+  ret << "Display State:\n"
+      << "  semaphores  :  " << yes_no(disp_sema)       << "\n"
+      << "  QPU state   :  " << yes_no(disp_qpu_state)  << "\n"
+      << "  VPM         :  " << yes_no(disp_vpm)        << "\n"
+      << "  Step no regs:  " << yes_no(step_no_regs)    << " - Step instructions which do not change registersi, skip otherwise";
 
   return ret;
 }
@@ -26,23 +28,28 @@ std::string Debugger::show_help() const {
   ret <<
     " Commands:\n"
     "  ?     - show this help\n"
+    "  n     - (or blank) run next instruction\n"
+    "  c     - continue running till next breakpoint or end\n"
+    "  r     - run till end, ignoring breakpoints\n"
+    "  l     - list next lines\n"
+    "  q     - Quit right away\n"
+    "\n"
     "  b     - show breakpoints\n"
     "  b <l> - add breakpoint at line <l>\n"
     "  B <l> - remove breakpoint at line <l>\n"
-    "  c     - continue running\n"
     "  h <a> - add heap view at address <a>\n"
     "  H <a> - Remove heap view at address <a>\n"
-    "  l     - list next lines\n"
-    "  n     - (or blank) run next instruction\n"
+    "\n"
+    "Toggles:\n"
+    "  g     - show instructions not using regs\n" 
+    "  G     - skip instructions not using regs\n" 
     "  o     - show overview of QPU states\n"
     "  p     - show QPU state\n"
     "  P     - hide QPU state\n"
     "  s     - show semaphores\n"
     "  S     - hide semaphores\n"
     "  v     - show VPM\n"
-    "  V     - hide VPM\n"
-    "  r     - run till end, ignoring breakpoints\n"
-    "  q     - Quit right away\n";
+    "  V     - hide VPM\n";
 
   ret << "\nShow state: \n"
       << show_state();
@@ -175,16 +182,62 @@ std::string Debugger::cur_instr_block(int cur_pc, int lines_after) const {
   if (last_pc > m_instrs.size()) last_pc = m_instrs.size();
 
   for (int i = first_pc; i <= last_pc; ++i) {
+    auto const &n = m_instrs[i];
+    auto const &ic = (InstructionComment) m_instrs[i];
+
+    std::string h = ic.header();
+    if (!h.empty()) {
+      ret << string::indent(h, 3);
+    }
+
     if (i == cur_pc) {
       ret << " > ";
     } else {
       ret << "   ";
     }
-    ret << i << ": " << m_instrs[i].dump();
+    ret << i << ": " << n.dump();
   }
   ret << "\n";
 
   return ret;
+}
+
+
+/**
+ * @brief Determine values of used registers used in given instruction.
+ *
+ * Special registers are skipped.
+ */
+std::string Debugger::regs_cur_instr(Target::Instr const &instr, QPUState const &s) const {
+  std::set<Reg> regs;
+
+  if (instr.has_dest() && instr.dest().is_regular()) {
+    regs.insert(instr.dest());
+  }
+  if (instr.src_a_reg().is_regular()) {
+    regs.insert(instr.src_a_reg());
+  }
+  if (instr.src_b_reg().is_regular()) {
+    regs.insert(instr.src_b_reg());
+  }
+
+  std::string ret;
+  for (auto const &r: regs) {
+    ret << "  " << r.dump() << ": " << s.dump(r) << "\n";
+  }
+
+  return ret;
+}
+
+
+void Debugger::store_used_regs(Target::Instr const &instr, QPUState const &s, bool do_pre) {
+  std::string buf = regs_cur_instr(instr, s);
+
+  if (do_pre) {
+    m_used_regs_pre = buf;
+  } else {
+    m_used_regs_post = buf;
+  }
 }
 
 
@@ -287,6 +340,8 @@ void Debugger::handle_input(QPUState const &s, int numQPUs, bool &do_step, bool 
         cout << "QPU state display disabled\n"; 
         disp_qpu_state = false;
         break;
+      case 'g': step_no_regs = true;  cout << "Stepping instructions not using regs\n"; break;
+      case 'G': step_no_regs = false; cout << "Skipping instructions not using regs\n"; break;
       case 's':
         disp_sema = true;
         cout << "Semaphores display enabled\n"; 
@@ -322,7 +377,13 @@ void Debugger::step(int qpu_num, int numQPUs) {
 
   int cur_pc = s->pc;
 
-  if (breakpoint_present(cur_pc)) do_step = true;
+  bool has_disp_regs = !m_used_regs_pre.empty() || !m_used_regs_pre.empty();
+
+  if (breakpoint_present(cur_pc)) {
+    do_step = true;
+  } else if (do_step) {
+    do_step = step_no_regs || has_disp_regs;
+  }
   if (!do_step) return;
 
   cout << "=============================================\n"
@@ -330,27 +391,15 @@ void Debugger::step(int qpu_num, int numQPUs) {
        << "PC : " << s->pc << "\n\n"
        << cur_instr_block(cur_pc);
 
-  // Show values of used registers in current instruction
-  {
-    auto const &instr = m_instrs[cur_pc];
-    std::set<Reg> regs;
+  if (has_disp_regs) {
+    cout << "Used regular registers:\n";
 
-    if (instr.has_dest() && instr.dest().is_regular()) {
-      regs.insert(instr.dest());
-    }
-    if (instr.src_a_reg().is_regular()) {
-      regs.insert(instr.src_a_reg());
-    }
-    if (instr.src_b_reg().is_regular()) {
-      regs.insert(instr.src_b_reg());
+    if (!m_used_regs_pre.empty()) {
+      cout << "Pre:\n" << m_used_regs_pre;
     }
 
-    if (!regs.empty()) {
-      cout << "Used regular registers:\n";
-      for (auto const &r: regs) {
-        cout << "  " << r.dump() << ": " << s->dump(r) << "\n";
-      }
-      cout << "\n";
+    if (!m_used_regs_post.empty()) {
+      cout << "Post:\n" << m_used_regs_post;
     }
   }
 

@@ -10,7 +10,7 @@ using namespace V3DLib;
 namespace {
 
 void mutex_kernel(Int::Ptr ret) {
-  using namespace functions;
+  using namespace V3DLib;
 
   Int val      = me();
   Int::Ptr dst = ret + (me()*16);
@@ -21,11 +21,27 @@ void mutex_kernel(Int::Ptr ret) {
 }
 
 
-void barrier_kernel(Int::Ptr ret) {
+void barrier_vpm_kernel(Int::Ptr ret) {
+  assert(Platform::compile::for_vc4());
+
   Int val      = me();
   Int::Ptr dst = ret + (me()*16);
 
-  barrier();      comment("barrier");
+  vc4::barrier_vpm();              comment("barrier_vpm");
+  *dst = val;
+}
+
+
+void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
+  assert(Platform::compile::for_vc4());
+
+  // TODO: Initialize semaphores; must be done only once
+  vc4::sema_signal(1);  // Set sema barrier
+
+  Int val      = me();
+  Int::Ptr dst = ret + (me()*16);
+
+  vc4::barrier(sema_count);        comment("barrier");
   *dst = val;
 }
 
@@ -195,23 +211,22 @@ TEST_CASE("Test mutexes emulator[mutex]") {
 
 
 /**
- * @brief Unit test for  barrier
+ * @brief Unit test for barrier VPM
  *
- * This is specifically meant for the `vc4` implementation of `barrier`,
- * but should work on `v3d` as well.
+ * This is specifically meant for the `vc4` implementation of `barrier` using VPM.
  */
-TEST_CASE("Test barrier [mutex][barrier]") {
+TEST_CASE("Test barrier VPM [mutex][barrier]") {
+  if (!Platform::hw::vc4()) return;  // vc4 only
   LibSettings::tmu_load tmu(false);
 
+  auto k = compile(barrier_vpm_kernel);
   int numQPUs = 1;
 
-  SUBCASE("Test barrier emulator") {
-    Platform::main_mem mem(true);
+  SUBCASE("Test barrier VPM emulator") {
+    Platform::main_mem mem(true);  // Selecting main mem forces emulator
 
     Int::Array result(16);
     Int::Array expected(16);
-
-    auto k = compile(barrier_kernel);
 
     INFO("Single QPU");
     numQPUs = 1;
@@ -219,7 +234,7 @@ TEST_CASE("Test barrier [mutex][barrier]") {
     k.load(&result);
     k.setNumQPUs(numQPUs);
     k.run();
-
+    //k.emu(true);
     REQUIRE(result == expected);
 
     INFO("Multiple QPU's");
@@ -228,25 +243,19 @@ TEST_CASE("Test barrier [mutex][barrier]") {
     k.load(&result);
     k.setNumQPUs(numQPUs);
     k.run();
-
     REQUIRE(result == expected);
-
-    Platform::use_main_memory(false);
   }
 
   SUBCASE("Test barrier QPU") {
     Int::Array result(16);
     Int::Array expected(16);
 
-    auto k = compile(barrier_kernel);
-
     INFO("Single QPU");
     numQPUs = 1;
     init_arrays(result, expected, numQPUs);
     k.load(&result);
     k.setNumQPUs(numQPUs);
     k.run();
-
     REQUIRE(result == expected);
 
     INFO("Multiple QPU's");
@@ -255,7 +264,39 @@ TEST_CASE("Test barrier [mutex][barrier]") {
     k.load(&result);
     k.setNumQPUs(numQPUs);
     k.run();
+    REQUIRE(result == expected);
+  }
+}
 
+
+/**
+ * @brief Unit test for barrier using semaphores
+ *
+ * This is specifically meant for the `vc4` implementation of `barrier` using semaphores.
+ */
+TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
+  if (!Platform::hw::vc4()) return;  // vc4 only
+  LibSettings::tmu_load tmu(false);
+
+  int numQPUs = 1;
+
+  SUBCASE("Test barrier semaphore emulator") {
+    Platform::main_mem mem(true);  // Selecting main mem forces emulator
+
+    Int::Array result(16);
+    Int::Array expected(16);
+    Int::Array sema_count(16);
+    sema_count.fill(0);
+
+    auto k = compile(barrier_kernel);
+
+    //INFO("Single QPU");
+    numQPUs = 2;
+    init_arrays(result, expected, numQPUs);
+    k.load(&result, &sema_count);
+    k.setNumQPUs(numQPUs);
+    //k.run();
+    k.emu(true);
     REQUIRE(result == expected);
   }
 }
