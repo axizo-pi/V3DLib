@@ -265,43 +265,6 @@ void Stmt::inc(Array const &arr) {
   m_stmts_b = arr;
 }
 
-namespace {
-
-/**
- * **TODO**: move to Helpers.cpp
- */
-std::string indent(std::string const &src, int num_spaces) {
-  if (src.empty()) return ""; 
-
-  auto tmp = split(src, "\n", true);
-
-  std::string out;
-  for (int i = 0; i < (int) tmp.size(); i++) {
-    auto const &line = tmp[i];
-
-    if (!line.empty()) {
-      out << tabs(num_spaces) << line;
-    }
-
-    out << "\n";
-
-    //if (i < (int) tmp.size() - 1) {
-    //  out << "\n";
-    //}
-  }
-
-  //out << tabs(num_spaces);
-
-  //if (!src.empty()) {
-  //  out << "\n" ;
-  //}
-
-  return out;
-}
-
-} // anon namespace
-
-
 /**
  * Dump output for current statement.
  *

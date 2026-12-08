@@ -101,11 +101,11 @@ std::string CFG::Blocks::dump() const {
 
       if (i != 0) {
         int tmp_width = 10*block_tabs - last_width;
-        ret << tabbed(tmp_width, " ");
+        ret << string::tabbed(tmp_width, " ");
       }
 
       int width = tabs(i + min);
-      ret << tabbed(width, i + min);
+      ret << string::tabbed(width, i + min);
       last_width = width;
     }
   };
@@ -117,7 +117,7 @@ std::string CFG::Blocks::dump() const {
       header(i, i + LINE_MAX);
       ret << "\n";
     }
-    ret << tabbed(block_tabs, list[i]);
+    ret << string::tabbed(block_tabs, list[i]);
   }
 
   ret << "\n\nRanges:\n";

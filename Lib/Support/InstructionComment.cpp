@@ -181,7 +181,7 @@ std::string InstructionComment::emit_comment(int instr_size, int max_size, std::
   if (spaces < 2) spaces = 2;
 
   std::string ret;
-  ret << tabs(spaces) << comment_prefix << " " << m_comment;
+  ret << string::tabs(spaces) << comment_prefix << " " << m_comment;
   return ret;
 }
 
