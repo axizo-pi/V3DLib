@@ -32,6 +32,10 @@ public:
   std::string const &header() const;
   std::string const &comment() const;
 
+  std::string emit_header(std::string const &comment_prefix = "#") const;
+  std::string emit_comment(int instr_size, int max_size = -1, std::string const &comment_prefix = "#") const;
+  std::string emit_footer(std::string const &comment_prefix = "#") const;
+
   std::string emit_comments(
     std::string const &line,
     std::string const &comment_prefix = "#",
@@ -50,11 +54,6 @@ private:
   std::string m_comment;
   std::string m_footer;
   mutable bool m_transferred = false;
-
-
-  std::string emit_header(std::string const &comment_prefix = "#") const;
-  std::string emit_comment(int instr_size, int max_size = -1, std::string const &comment_prefix = "#") const;
-  std::string emit_footer(std::string const &comment_prefix = "#") const;
 };
 
 }  // namespace V3DLib

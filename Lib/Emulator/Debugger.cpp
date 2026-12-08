@@ -39,17 +39,13 @@ std::string Debugger::show_help() const {
     "  B <l> - remove breakpoint at line <l>\n"
     "  h <a> - add heap view at address <a>\n"
     "  H <a> - Remove heap view at address <a>\n"
+    "  o     - show overview of QPU states\n"
     "\n"
     "Toggles:\n"
-    "  g     - show instructions not using regs\n" 
-    "  G     - skip instructions not using regs\n" 
-    "  o     - show overview of QPU states\n"
-    "  p     - show QPU state\n"
-    "  P     - hide QPU state\n"
-    "  s     - show semaphores\n"
-    "  S     - hide semaphores\n"
-    "  v     - show VPM\n"
-    "  V     - hide VPM\n";
+    "  g, G  - step/skip instructions not using regs\n" 
+    "  p, P  - show/hide QPU state\n"
+    "  s, S  - show/hide semaphores\n"
+    "  v, V  - show/hide VPM\n";
 
   ret << "\nShow state: \n"
       << show_state();
@@ -185,7 +181,10 @@ std::string Debugger::cur_instr_block(int cur_pc, int lines_after) const {
     auto const &n = m_instrs[i];
     auto const &ic = (InstructionComment) m_instrs[i];
 
-    std::string h = ic.header();
+    //
+    // Dump instruction with a pc indicator '>' if applicable.
+    //
+    std::string h = ic.emit_header();
     if (!h.empty()) {
       ret << string::indent(h, 3);
     }
@@ -195,7 +194,13 @@ std::string Debugger::cur_instr_block(int cur_pc, int lines_after) const {
     } else {
       ret << "   ";
     }
-    ret << i << ": " << n.dump();
+    auto mnem = n.mnemonic(false);
+    ret << i << ": " << mnem << ic.emit_comment((int) mnem.size()) << "\n";
+
+    h = ic.emit_footer();
+    if (!h.empty()) {
+      ret << string::indent(h, 3);
+    }
   }
   ret << "\n";
 
@@ -392,7 +397,7 @@ void Debugger::step(int qpu_num, int numQPUs) {
        << cur_instr_block(cur_pc);
 
   if (has_disp_regs) {
-    cout << "Used regular registers:\n";
+    cout << "\nUsed regular registers:\n";
 
     if (!m_used_regs_pre.empty()) {
       cout << "Pre:\n" << m_used_regs_pre;
