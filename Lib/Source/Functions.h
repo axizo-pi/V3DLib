@@ -29,7 +29,6 @@ FloatExpr u_to_f(IntExpr a);
 FloatExpr cos(FloatExpr x_in);
 FloatExpr sin(FloatExpr x_in);
 
-
 } // namespace vc4
 
 namespace v3d {
@@ -61,7 +60,7 @@ void element_at(Float const &input, Int &n, Float &result);
 void set_at(Int &dst, Int n, Int const &src);
 void set_at(Float &dst, Int n, Float const &src);
 
-void nop(int num);
+void nop(int num = 1);
 void barrier();
 
 }  // namespace V3DLib

@@ -100,7 +100,7 @@ void kernel_specific_instructions(Int::Ptr result) {
   } else {
     b = -1*a;                  // vc4 fails due to mul24
   }
-	b = ~b;
+  b = ~b;
   out(b, result);
 }
 

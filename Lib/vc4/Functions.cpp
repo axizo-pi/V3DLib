@@ -78,7 +78,7 @@ void semaDec(int semaId) {
 void wait_qpu() {
    // The issue here is that QPU 0 may not be the first QPU to reach this code.
   If (me() == 0)               
-    Int n = numQPUs() - 1;       comment("Start vc4 barrier");
+    Int n = numQPUs() - 1;       comment("Start vc4 wait_qpu");
                                  comment("QPU 0 wait for other QPUs to finish");
     For (Int i = 0, i < n, i++)
       semaDec(15);
@@ -209,19 +209,23 @@ void barrier(Int::Ptr p_count) {
 
   // Line comments are from the original example
 
+  nop(1);                     header("vc4 barrier");
+
   Int n = numQPUs();          // the number of 'threads'
   // Note 1: count = 0
   int id_mutex   = 1;         // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
   int id_barrier = 0;         // Semaphore(0)
 
-  semaDec(id_mutex);          // mutex.wait(); following indent inentional.
+  semaDec(id_mutex);          // mutex.wait();
+    //
+    // following indent inentional.
     //
     // What is happening here, is that a value in main memory is incremented.
     // This is costly for the operation; hoping it is not excessive.
     //
-    Int count = *p_count;       // count = count + 1
+    Int count = *p_count;     // count = count + 1
     count++;
-    *p_count = count;
+    *p_count = count;         footer("End update barrier count");
   vc4::semaInc(id_mutex);     // mutex.signal()
 
   If (count == n)
@@ -258,7 +262,7 @@ void barrier_vpm() {
   // 'We' refers to all other QPU's participating.
   //
 
-  nop(1);   header("vc4 barrier");
+  nop(1);   header("vc4 barrier_vpm");
 
   If (numQPUs() != 1)                     // Don't bother if only one QPU
     Int mask = (1 << numQPUs()) - 1;

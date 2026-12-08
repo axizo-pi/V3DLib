@@ -738,6 +738,8 @@ void set_at(Float &dst, Int n, Float const &src) {
 
 void nop(int num) {
   assert(num >= 0);
+  assertq(num != 0, "Passing 0 to nop(num) does nothing");
+
   stmtStack() << Stmt::create(Stmt::NOP, nullptr, IntExpr(num).expr());
 }
 
