@@ -139,7 +139,7 @@ Instructions tmua_brainfart(Mnemonic &instr, bool prev_is_tmud) {
     if (!prev_is_tmud) {
       // Following thrsw and nop's absolutely required on vc7, verified
       instr.thrsw();
-      ret << instr << nop() << nop();
+      ret << instr << v3d::nop() << v3d::nop();
       changed = true;
     }
   }
@@ -388,7 +388,7 @@ bool translateRotate(V3DLib::Instr const &instr, Instructions &ret) {
 
     // TODO: the Target source step already adds a nop.
     //       With the addition of previous mov to r0, the 'other' nop becomes useless, remove that one for v3d.
-    ret << nop().comment("NOP required for rotate");
+    ret << v3d::nop().comment("NOP required for rotate");
 
     if (reg_b.is_reg()) {
       breakpoint  // Not called yet
@@ -452,7 +452,7 @@ Instructions encodeALUOp(V3DLib::Instr instr) {
 
   if (instr.isUniformLoad()) {
     uint8_t rf_addr = to_waddr(instr.dest());
-    ret << nop().ldunifrf(rf(rf_addr));
+    ret << v3d::nop().ldunifrf(rf(rf_addr));
    } else if (translateRotate(instr, ret)) {
     handle_condition_tags(instr, ret);
   } else if (translateOpcode(instr, ret)) {
@@ -528,7 +528,7 @@ Instructions encodeInstr(V3DLib::Instr instr) {
       auto dst_reg = encodeDestReg(instr);
       assert(dst_reg);
 
-      ret << nop().ldtmu(*dst_reg);
+      ret << v3d::nop().ldtmu(*dst_reg);
     }
     break;
 
@@ -538,7 +538,7 @@ Instructions encodeInstr(V3DLib::Instr instr) {
     case LI:                ret << encode_LI(instr);   break;
     case ALU:               ret << encodeALUOp(instr); break;
     case InstrTag::BARRIER: ret << barrier();          break;
-    case NO_OP:             ret << nop();              break;
+    case NO_OP:             ret << v3d::nop();         break;
 
     default:
       fatal("v3d: missing case in encodeInstr");

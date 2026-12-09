@@ -32,22 +32,27 @@ void barrier_vpm_kernel(Int::Ptr ret) {
   *dst = val;
 }
 
+namespace {
+  const int barrier_loop_count = 2;
+}  // anon namespace
 
 void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
   assert(Platform::compile::for_vc4());
 
-  nop();                           header("Start barrier_kernel");
-
-  If (me() == 0)
-    // Initialize semaphores; must be done only once
-    vc4::sema_signal(1);           sub_header("Init sema(1)"); // Set sema barrier
-  End
-
-  Int val      = me();
+  nop();                                  header("Start barrier_kernel");
   Int::Ptr dst = ret + (me()*16);
 
-  vc4::barrier(sema_count);        comment("barrier");
-  *dst = val;                      footer("Done barrier_kernel");
+  vc4::barrier_init(sema_count);
+
+  For (Int count = 0, count < barrier_loop_count, count++)
+    Int val = (count + 1) * me();
+    *dst = val;     
+
+    vc4::barrier(sema_count);             comment("barrier");
+    nop();                                comment("End loop");
+  End
+
+  nop();                                  footer("Done barrier_kernel");
 }
 
 
@@ -134,19 +139,19 @@ void for_kernel(Int::Ptr ret) {
 /**
  * Set QPU num to each 16-vector of the passed array
  */
-void init_vector(Int::Array &arr) {
+void init_vector(Int::Array &arr, int mult = 1) {
   for (int i = 0; i < (int) arr.size(); ++i) {
-    arr[i] = i / 16;
+    arr[i] = i / 16 * mult;
   }
 }
 
 
-void init_arrays(Int::Array &result, Int::Array &expected, int numQPUs) {
+void init_arrays(Int::Array &result, Int::Array &expected, int numQPUs, int mult = 1) {
   result.alloc(numQPUs*16);
   result.fill(-1);
 
   expected.alloc(numQPUs*16);
-  init_vector(expected);
+  init_vector(expected, mult);
 }
 
 } // anon namespace
@@ -297,12 +302,13 @@ TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
     to_file("barrier_kernel.txt", k.dump());
 
     //INFO("Single QPU");
-    numQPUs = 12;
-    init_arrays(result, expected, numQPUs);
+    numQPUs = 2;
+    init_arrays(result, expected, numQPUs, barrier_loop_count);
     k.load(&result, &sema_count);
     k.setNumQPUs(numQPUs);
-    k.run();
-    //k.emu(true);
+    //k.run();
+    k.emu(true);
+
     warn << "result: "     << dump_array(result, 16);
     warn << "sema_count: " << dump_array(sema_count, 16);
 

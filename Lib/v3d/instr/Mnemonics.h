@@ -252,6 +252,14 @@ Mnemonic blog(Location const &dst, Location const &a);
 Mnemonics fsin(Location const &dst, Source const &a);
 
 }  // instr
+
+/**
+ * @brief Extra reference for `v3d` `nop()`,  for disambiguation where required
+ *
+ * There is a conflict with nop() in Source, this * allows to explicitly use `v3d::` prefix.
+ */
+inline instr::Mnemonic nop() { return instr::nop(); }
+
 }  // v3d
 }  // V3DLib
 

@@ -5,7 +5,7 @@
 #include "DMA/Operations.h"
 #include "DMA/VPMArray.h"
 #include "Support/Platform.h"
-#include "../Source/Functions.h"  // nop(), functions::float_fields()
+#include "Source/Functions.h"  // nop(), functions::float_fields()
 
 /**
  * @file
@@ -193,32 +193,90 @@ void sema_wait(int sema_id) {
 }
 
 
+namespace {
+  //
+  // Stuff for barrier
+  //
+  const int sema_mutex   = 1;  // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
+  const int sema_barrier = 0;  // Semaphore(0)
+
+}  // anon namespace
+
+
+/**
+ * @brief Initialize vc4 barriers
+ *
+ * Must be done exactly once; for this reason, execution is limited to QPU 0.  
+ * This is a gamble in a sense, because other QPU's can theoretically overtake QPU 0
+ * And screw up the barrier state.
+ * In practice, this appears to sort itself out (tested on debugger), so I guess
+ * we're somewhat lucky.
+ */
+void barrier_init(Int::Ptr p_count) {
+  assert(Platform::compile::for_vc4());
+
+  nop();                           sub_header("Start barrier init");
+
+  If (me() == 0)
+    vc4::sema_signal(sema_mutex);  sub_header("Init sema mutex");
+
+    Int count = 0;                  comment("Reset sema count");
+    *p_count  = count;
+  End
+
+  nop();                            footer("End barrier init");
+}
+
+
+/**
+ * @brief Reset barrier count and semaphores for next round
+ * Pre:
+ * - sema mutex = 1 already, no need to reset
+ * - sema barrier == 1, needs to be zero
+ * - *p_count != 0, must reset
+ */
+void barrier_reset(Int::Ptr p_count) {
+  assert(Platform::compile::for_vc4());
+
+  nop();  sub_header("Start barrier reset");
+
+  If (me() == 0)
+    vc4::sema_wait(sema_barrier);  sub_header("Reset sema barrier");
+
+    Int count = 0;                 comment("Reset count");
+    *p_count  = count;
+  End
+
+  nop();                           footer("End barrier reset");
+}
+
+
 /**
  *
  * Source: https://stackoverflow.com/a/6332417/1223531
  * Couldn't resist downloading the semaphores book as well. Will actually read it.
  *
+ * Pre:
+ * - *p_count   = 0
+ * - sema mutex = 1
+ *
  * =====================================================================
  * Notes
  * -----
  *
- * 1.Variable 'count' in main mem, pointed to by param `p_count`, should be initialized to 0.
+ * 1. Variable 'count' in main mem, pointed to by param `p_count`, should be initialized to 0.
  */
 void barrier(Int::Ptr p_count) {
   assert(Platform::compile::for_vc4());
 
-  // Line comments are from the original example
-
   nop();                      header("vc4 barrier");
 
   Int n = numQPUs();          // the number of 'threads'
-  // Note 1: count = 0
-  int id_mutex   = 1;         // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
-  int id_barrier = 0;         // Semaphore(0)
 
-  semaDec(id_mutex);          // mutex.wait();
+  semaDec(sema_mutex);        // mutex.wait();
+
     //
-    // following indent inentional.
+    // following indent intentional.
     //
     // What is happening here, is that a value in main memory is incremented.
     // This is costly for the operation; hoping it is not excessive.
@@ -226,14 +284,17 @@ void barrier(Int::Ptr p_count) {
     Int count = *p_count;     // count = count + 1
     count++;                  comment("Increment count");
     *p_count = count;         footer("End update barrier count");
-  vc4::semaInc(id_mutex);     // mutex.signal()
+
+  vc4::semaInc(sema_mutex);   // mutex.signal()
 
   If (count == n)
-    vc4::semaInc(id_barrier); // barrier.signal() # unblock ONE thread
+    vc4::semaInc(sema_barrier); // barrier.signal() # unblock ONE thread
   End
 
-  semaDec(id_barrier);        // barrier.wait()
-  semaInc(id_barrier);        // barrier.signal() # once we are unblocked, it's our duty to unblock the next thread
+  semaDec(sema_barrier);        // barrier.wait()
+  semaInc(sema_barrier);        // barrier.signal() # once we are unblocked, it's our duty to unblock the next thread
+
+  barrier_reset(p_count);
 }
 
 

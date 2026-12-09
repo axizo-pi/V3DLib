@@ -14,6 +14,8 @@ void mutex_release();
 void sema_signal(int sema_id);
 void sema_wait(int sema_id);
 
+void barrier_init(Int::Ptr p_count);
+void barrier_reset(Int::Ptr p_count);
 void barrier(Int::Ptr p_count);
 void barrier_vpm();
 
