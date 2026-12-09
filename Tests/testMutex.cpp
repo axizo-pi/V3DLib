@@ -36,6 +36,7 @@ namespace {
   const int barrier_loop_count = 2;
 }  // anon namespace
 
+
 void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
   assert(Platform::compile::for_vc4());
 
@@ -285,11 +286,12 @@ TEST_CASE("Test barrier VPM [mutex][barrier]") {
  * This is specifically meant for the `vc4` implementation of `barrier` using semaphores.
  */
 TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
-  if (!Platform::hw::vc4()) return;  // vc4 only
+  //if (!Platform::hw::vc4()) return;  // vc4 only
   LibSettings::tmu_load tmu(false);
 
   int numQPUs = 1;
 
+	// Emulator unit test runs on v3d as well
   SUBCASE("Test barrier semaphore emulator") {
     Platform::main_mem mem(true);  // Selecting main mem forces emulator
 
