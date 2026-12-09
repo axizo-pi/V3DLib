@@ -33,7 +33,7 @@ void barrier_vpm_kernel(Int::Ptr ret) {
 }
 
 namespace {
-  const int barrier_loop_count = 2;
+  const int barrier_loop_count = 1;
 }  // anon namespace
 
 
@@ -52,6 +52,8 @@ void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
     vc4::barrier(sema_count);             comment("barrier");
     nop();                                comment("End loop");
   End
+
+  vc4::barrier_done();
 
   nop();                                  footer("Done barrier_kernel");
 }
@@ -284,6 +286,18 @@ TEST_CASE("Test barrier VPM [mutex][barrier]") {
  * @brief Unit test for barrier using semaphores
  *
  * This is specifically meant for the `vc4` implementation of `barrier` using semaphores.
+ *
+ * ======================================================================================
+ *
+ * Works multiple times for:
+ *  - barrier_loop_count = 1
+ *  - numQPUs = 4
+ *
+ *  With numQPUs = 8, fails on mail call for `run_qpu`.
+ *  Eventually, The QPU hangs entirely.
+ *
+ * Working hypothesis: semaphores should be reset to 0 on exit.
+ * This does not appear to be sufficient.
  */
 TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
   //if (!Platform::hw::vc4()) return;  // vc4 only
@@ -304,7 +318,7 @@ TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
     to_file("barrier_kernel.txt", k.dump());
 
     //INFO("Single QPU");
-    numQPUs = 2;
+    numQPUs = 8;
     init_arrays(result, expected, numQPUs, barrier_loop_count);
     k.load(&result, &sema_count);
     k.setNumQPUs(numQPUs);

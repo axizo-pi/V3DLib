@@ -251,6 +251,19 @@ void barrier_reset(Int::Ptr p_count) {
 }
 
 
+void barrier_done() {
+  assert(Platform::compile::for_vc4());
+
+  nop();                           sub_header("Start barrier Done");
+
+  If (me() == 0)
+    vc4::sema_wait(sema_mutex);    // Should be 1 on entering
+  End
+
+  nop();                            footer("End barrier Done");
+}
+
+
 /**
  *
  * Source: https://stackoverflow.com/a/6332417/1223531
