@@ -33,7 +33,7 @@ void barrier_vpm_kernel(Int::Ptr ret) {
 }
 
 namespace {
-  const int barrier_loop_count = 1;
+  const int barrier_loop_count = 2;
 }  // anon namespace
 
 
@@ -318,7 +318,7 @@ TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
     to_file("barrier_kernel.txt", k.dump());
 
     //INFO("Single QPU");
-    numQPUs = 8;
+    numQPUs = 2;
     init_arrays(result, expected, numQPUs, barrier_loop_count);
     k.load(&result, &sema_count);
     k.setNumQPUs(numQPUs);

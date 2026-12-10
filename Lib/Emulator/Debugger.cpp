@@ -16,7 +16,7 @@ std::string Debugger::show_state() const {
       << "  semaphores  :  " << yes_no(disp_sema)       << "\n"
       << "  QPU state   :  " << yes_no(disp_qpu_state)  << "\n"
       << "  VPM         :  " << yes_no(disp_vpm)        << "\n"
-      << "  Step no regs:  " << yes_no(step_no_regs)    << " - Step instructions which do not change registersi, skip otherwise";
+      << "  Step no regs:  " << yes_no(step_no_regs)    << " - Step instructions which do not change registers, skip otherwise";
 
   return ret;
 }
@@ -47,7 +47,7 @@ std::string Debugger::show_help() const {
     "  s, S  - show/hide semaphores\n"
     "  v, V  - show/hide VPM\n";
 
-  ret << "\nShow state: \n"
+  ret << "\n"
       << show_state();
 
   return ret;
@@ -98,15 +98,17 @@ void Debugger::add_breakpoint(int line) {
 
 
 void Debugger::add_heapview(int addr) {
-  warn << "Adding heap view at address " << addr;
 
   if (addr < 0 || (addr + 16) > (int) m_state.emuHeap.size()) {
-    warn << "add_heapview(): address " << addr << " is outside of heap range, not adding.";
+    std::cout << "add_heapview(): address " << addr
+              << " is outside of heap range, not adding." << std::endl;
     return;
   }
 
+  std::cout << "Adding heap view at address " << addr << std::endl;
+
   if (!vector_add(m_heap_view, addr)) {
-    warn << "add_heapview(): address " << addr << " already present, not adding.";
+    std::cout << "add_heapview(): address " << addr << " already present, not adding." << std::endl;
   }
 }
 
@@ -195,12 +197,13 @@ std::string Debugger::cur_instr_block(int cur_pc, int lines_after) const {
       ret << "   ";
     }
     auto mnem = n.mnemonic(false);
-    ret << i << ": " << mnem << ic.emit_comment((int) mnem.size()) << "\n";
+    ret << i << ": " << mnem << ic.emit_comment((int) mnem.size());
 
     h = ic.emit_footer();
     if (!h.empty()) {
       ret << string::indent(h, 3);
     }
+    ret << "\n";
   }
   ret << "\n";
 
@@ -219,9 +222,11 @@ std::string Debugger::regs_cur_instr(Target::Instr const &instr, QPUState const 
   if (instr.has_dest() && instr.dest().is_regular()) {
     regs.insert(instr.dest());
   }
+
   if (instr.src_a_reg().is_regular()) {
     regs.insert(instr.src_a_reg());
   }
+
   if (instr.src_b_reg().is_regular()) {
     regs.insert(instr.src_b_reg());
   }
@@ -271,7 +276,7 @@ void Debugger::handle_input(QPUState const &s, int numQPUs, bool &do_step, bool 
         if (line == -1) {
           cout << show_breakpoints();
         } else {
-          warn << "Adding breakpoint at line " << line;
+          cout << "Adding breakpoint at line " << line << std::endl;
           add_breakpoint(line);
         }
       }
@@ -309,7 +314,7 @@ void Debugger::handle_input(QPUState const &s, int numQPUs, bool &do_step, bool 
       case 'l':
         cout << "---------------------------------------------\n"
              << "Local code:\n"
-             << cur_instr_block(s.pc, 20)
+             << cur_instr_block(s.pc(), 20)
              << "<End local code>\n";
       break;
 
@@ -324,7 +329,7 @@ void Debugger::handle_input(QPUState const &s, int numQPUs, bool &do_step, bool 
           auto const &qpu = m_state.qpu[i];
 
           cout << "  QPU " << i << ": " 
-               << "PC : "     << qpu.pc << ", "
+               << "PC : "     << qpu.pc() << ", "
                << "running: " << qpu.dump_runstate()
                << "\n";
         }
@@ -380,11 +385,9 @@ void Debugger::step(int qpu_num, int numQPUs) {
   QPUState *s = &m_state.qpu[qpu_num];
   assert(s != nullptr);
 
-  int cur_pc = s->pc;
-
   bool has_disp_regs = !m_used_regs_pre.empty() || !m_used_regs_pre.empty();
 
-  if (breakpoint_present(cur_pc)) {
+  if (breakpoint_present(s->pc())) {
     do_step = true;
   } else if (do_step) {
     do_step = step_no_regs || has_disp_regs;
@@ -393,9 +396,9 @@ void Debugger::step(int qpu_num, int numQPUs) {
 
   cout << "=============================================\n"
        << "QPU: " << qpu_num << " " << s->dump_runstate() << "\n"
-       << "PC : " << s->pc   << "\n"
+       << "PC : " << s->pc() << "\n"
        << "\n"
-       << cur_instr_block(cur_pc);
+       << cur_instr_block(s->pc());
 
   if (has_disp_regs) {
     cout << "\nUsed regular registers:\n";

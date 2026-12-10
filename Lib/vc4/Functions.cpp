@@ -197,7 +197,7 @@ namespace {
   //
   // Stuff for barrier
   //
-  const int sema_mutex   = 1;  // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
+  //const int sema_mutex   = 1;  // Semaphore(1); semaphore 1 needs to be init'ed to 1 beforehand
   const int sema_barrier = 0;  // Semaphore(0)
 
 }  // anon namespace
@@ -216,14 +216,14 @@ void barrier_init(Int::Ptr p_count) {
   assert(Platform::compile::for_vc4());
 
   nop();                           sub_header("Start barrier init");
-
+/*
   If (me() == 0)
     vc4::sema_signal(sema_mutex);  sub_header("Init sema mutex");
 
     Int count = 0;                  comment("Reset sema count");
     *p_count  = count;
   End
-
+*/
   nop();                            footer("End barrier init");
 }
 
@@ -243,8 +243,8 @@ void barrier_reset(Int::Ptr p_count) {
   If (me() == 0)
     vc4::sema_wait(sema_barrier);  sub_header("Reset sema barrier");
 
-    Int count = 0;                 comment("Reset count");
-    *p_count  = count;
+//    Int count = 0;                 comment("Reset count");
+//    *p_count  = count;
   End
 
   nop();                           footer("End barrier reset");
@@ -255,11 +255,11 @@ void barrier_done() {
   assert(Platform::compile::for_vc4());
 
   nop();                           sub_header("Start barrier Done");
-
+/*
   If (me() == 0)
     vc4::sema_wait(sema_mutex);    // Should be 1 on entering
   End
-
+*/
   nop();                            footer("End barrier Done");
 }
 
@@ -278,6 +278,7 @@ void barrier_done() {
  * -----
  *
  * 1. Variable 'count' in main mem, pointed to by param `p_count`, should be initialized to 0.
+ *    using main mem is costly for the operation; hoping it is not excessive.
  */
 void barrier(Int::Ptr p_count) {
   assert(Platform::compile::for_vc4());
@@ -285,29 +286,46 @@ void barrier(Int::Ptr p_count) {
   nop();                      header("vc4 barrier");
 
   Int n = numQPUs();          // the number of 'threads'
+  Int count;                  // When filled in, this indicate the order in which the QPU's are handled
+                              // So count == numQPUs will be for the final QPU
 
-  semaDec(sema_mutex);        // mutex.wait();
+  //
+  // Following block run by a single QPU at a time
+  // This could be done by an actual mutex
+  //
+  //semaDec(sema_mutex);          // mutex.wait();
+  vc4::mutex_acquire();         comment("mutex_acquire");
 
-    //
-    // following indent intentional.
-    //
-    // What is happening here, is that a value in main memory is incremented.
-    // This is costly for the operation; hoping it is not excessive.
-    //
-    Int count = *p_count;     // count = count + 1
-    count++;                  comment("Increment count");
-    *p_count = count;         footer("End update barrier count");
+  count = *p_count;             comment("Increment count");
+  count++;
+  *p_count = count;
 
-  vc4::semaInc(sema_mutex);   // mutex.signal()
+  //vc4::semaInc(sema_mutex);     // mutex.signal()
+  vc4::mutex_release();         comment("mutex_release");
 
+  // 'count == n' flags the final QPU.
   If (count == n)
-    vc4::semaInc(sema_barrier); // barrier.signal() # unblock ONE thread
+    // Only the final QPU will enter here; safe to reset count here
+    Int tmp  = 0;               comment("Reset count");
+    *p_count = tmp;
+
+    vc4::semaInc(sema_barrier); comment("Done count == n");  // unblock one thread
   End
 
   semaDec(sema_barrier);        // barrier.wait()
-  semaInc(sema_barrier);        // barrier.signal() # once we are unblocked, it's our duty to unblock the next thread
 
-  barrier_reset(p_count);
+  // This can potentially go wrong if final QPU races ahead.
+  // My strong feeling is that this will not happen (but theoretically it might! TODO test)
+  If (count != n)
+    semaInc(sema_barrier);      // barrier.signal() # unblock the next thread, except final QPU
+  End
+/*
+  //barrier_reset(p_count);       sub_header("barrier_reset");
+  If (count == n)
+    // Final QPU resets the sema barrier
+    semaDec(sema_barrier);
+  End
+*/  
 }
 
 

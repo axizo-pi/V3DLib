@@ -1,4 +1,5 @@
 #include "QPUState.h"
+#include "Mutex.h"
 #include "DMA.h"
 
 namespace V3DLib {
@@ -61,7 +62,7 @@ QPUState::~QPUState() {
 
 
 void QPUState::init(int maxReg) {
-  running      = true;
+  m_running    = true;
   regFileA     = new Vec [maxReg+1];
   sizeRegFileA = maxReg+1;
   regFileB     = new Vec [maxReg+1];
@@ -74,7 +75,6 @@ void QPUState::upkeep(State &state) {
 
   dmaLoad.upkeep();
   if (dmaLoad.done_waiting()) {
-    //cdebug << "QPUState::upkeep() DMA load done waiting";
     DMA::load(this, &state);
     dmaLoad.active(false);
   }
@@ -91,13 +91,13 @@ void QPUState::upkeep(State &state) {
 
     if (m_jump_count >= MAX_JUMP_COUNT) {  // >= paranoia
       m_take_jump = false;
-      pc += m_jump_offset;
+      m_pc += m_jump_offset;
       m_jump_count  = 0;
       m_jump_offset = 0;
     }
   }
 
-  waiting = false;
+  m_waiting = false;
 }
 
 
@@ -147,7 +147,7 @@ MAYBE_UNUSED std::string QPUState::dump(int index) const {
 
   ret << "\n"
       << "--------------------\n"
-      << "PC: " << pc << "\n"
+      << "PC: " << m_pc << "\n"
       << "running: " << dump_runstate() << "\n";
 
   if (m_take_jump) {
@@ -192,8 +192,24 @@ MAYBE_UNUSED std::string QPUState::dump(int index) const {
 }
 
 
+bool QPUState::run_waiting() const {
+  if (!m_running)              return false;
+  if (Mutex::blocks(m_qpu_id)) return false;
+
+  // Can't do this, DMA needs to be handled
+  // TODO: split DMA wait and semaphore wait
+  //if (m_waiting)               return false;
+
+  return true;
+}
+
+
 std::string QPUState::dump_runstate() const {
-  return (running?(waiting?"waiting/stalled":"active"):"halted");
+  if (!m_running)              return "halted";
+  if (Mutex::blocks(m_qpu_id)) return "waiting mutex";
+  if (m_waiting)               return "waiting/stalled";
+
+  return "active";
 }
 
 } // namespace V3DLib
