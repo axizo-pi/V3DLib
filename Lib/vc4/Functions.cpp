@@ -291,21 +291,18 @@ void barrier(Int::Ptr p_count) {
 
   //
   // Following block run by a single QPU at a time
-  // This could be done by an actual mutex
   //
-  //semaDec(sema_mutex);          // mutex.wait();
   vc4::mutex_acquire();         comment("mutex_acquire");
 
   count = *p_count;             comment("Increment count");
   count++;
   *p_count = count;
 
-  //vc4::semaInc(sema_mutex);     // mutex.signal()
   vc4::mutex_release();         comment("mutex_release");
 
   // 'count == n' flags the final QPU.
   If (count == n)
-    // Only the final QPU will enter here; safe to reset count here
+    // Only the final QPU will enter here; safe to reset count
     Int tmp  = 0;               comment("Reset count");
     *p_count = tmp;
 
@@ -319,13 +316,6 @@ void barrier(Int::Ptr p_count) {
   If (count != n)
     semaInc(sema_barrier);      // barrier.signal() # unblock the next thread, except final QPU
   End
-/*
-  //barrier_reset(p_count);       sub_header("barrier_reset");
-  If (count == n)
-    // Final QPU resets the sema barrier
-    semaDec(sema_barrier);
-  End
-*/  
 }
 
 

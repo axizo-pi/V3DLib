@@ -77,13 +77,14 @@ void QPUState::upkeep(State &state) {
   if (dmaLoad.done_waiting()) {
     DMA::load(this, &state);
     dmaLoad.active(false);
+    m_dma_waiting = false;
   }
 
   dmaStore.upkeep();
   if (dmaStore.done_waiting()) {
-    //cdebug << "QPUState::upkeep() DMA store done waiting";
     DMA::store(this, &state);
     dmaStore.active(false);
+    m_dma_waiting = false;
   }
 
   if (m_take_jump) {
@@ -96,8 +97,6 @@ void QPUState::upkeep(State &state) {
       m_jump_offset = 0;
     }
   }
-
-  m_waiting = false;
 }
 
 
@@ -192,14 +191,17 @@ MAYBE_UNUSED std::string QPUState::dump(int index) const {
 }
 
 
+/**
+ * @brief Detemine if qpu is running
+ *
+ * @return Return true if qpu is running, false otherwise
+ */
 bool QPUState::run_waiting() const {
   if (!m_running)              return false;
   if (Mutex::blocks(m_qpu_id)) return false;
+  if (m_sema_waiting)          return false;
 
-  // Can't do this, DMA needs to be handled
-  // TODO: split DMA wait and semaphore wait
-  //if (m_waiting)               return false;
-
+  // Can't do this, DMA needs to be handled in regular flow
   return true;
 }
 
@@ -207,7 +209,8 @@ bool QPUState::run_waiting() const {
 std::string QPUState::dump_runstate() const {
   if (!m_running)              return "halted";
   if (Mutex::blocks(m_qpu_id)) return "waiting mutex";
-  if (m_waiting)               return "waiting/stalled";
+  if (m_dma_waiting)           return "waiting DMA";
+  if (m_sema_waiting)          return "stalling semaphore";
 
   return "active";
 }

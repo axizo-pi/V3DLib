@@ -43,22 +43,24 @@ private:
 struct QPUState {
 private:
   int  m_qpu_id  = 0;
-  int  m_pc = 0;           // Program counter
-  bool m_running = false;  // True if QPU active, false if halted (stopped running)
-  bool m_waiting = false;  // True if DMA store/load waits OR semaphore blocks
+  int  m_pc = 0;               // Program counter
+  bool m_running = false;      // True if QPU active, false if halted (stopped running)
+  bool m_dma_waiting = false;  // True if DMA store/load waits
+  bool m_sema_waiting = false; // True if semaphore blocks
 
 public:  
   QPUState();
   ~QPUState();
 
-  void qpu_id(int id)    { m_qpu_id = id; }
-  int  qpu_id() const    { return m_qpu_id; }
-  int  pc() const        { return m_pc; }
-  void pc_inc()          { m_pc++; }
-  bool running() const   { return m_running; }
-  void halt()            { m_running = false; }
-  void waiting(bool val) { m_waiting = val; }
-  bool waiting() const   { return m_waiting; }
+  void qpu_id(int id)         { m_qpu_id = id; }
+  int  qpu_id() const         { return m_qpu_id; }
+  int  pc() const             { return m_pc; }
+  void pc_inc()               { m_pc++; }
+  bool running() const        { return m_running; }
+  void halt()                 { m_running = false; }
+  void dma_waiting(bool val)  { m_dma_waiting = val; }
+  void sema_waiting(bool val) { m_sema_waiting = val; }
+  bool waiting() const        { return m_dma_waiting || m_sema_waiting; }
   bool run_waiting() const;
 
   void init(int maxReg);

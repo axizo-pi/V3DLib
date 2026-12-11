@@ -50,7 +50,7 @@ Vec DMA_readReg(QPUState* s, State* g, Reg reg, bool &handled) {
     case SPECIAL_DMA_LD_WAIT: {
       if (s->dmaLoad.waiting()) {
         // This actually happens; see loadRequest() in LoadStore.cpp.
-        s->waiting(true);
+        s->dma_waiting(true);
       }
       return v; // Return value unspecified
     }
@@ -61,7 +61,7 @@ Vec DMA_readReg(QPUState* s, State* g, Reg reg, bool &handled) {
     //
     case SPECIAL_DMA_ST_WAIT: {
       if (s->dmaStore.waiting()) {  // Also happens
-        s->waiting(true);
+        s->dma_waiting(true);
       }
       return v; // Return value unspecified
     }
@@ -458,8 +458,8 @@ void run_instruction(QPUState &s, State &state, Instr const &instr) {
     }
     break;
 
-    case SINC: if (state.sema_inc(instr.semaId)) s.waiting(true); break;
-    case SDEC: if (state.sema_dec(instr.semaId)) s.waiting(true); break;
+    case SINC: if (state.sema_inc(instr.semaId)) s.sema_waiting(true); break;
+    case SDEC: if (state.sema_dec(instr.semaId)) s.sema_waiting(true); break;
 
     case END:                                // End program (halt)
       s.halt();
