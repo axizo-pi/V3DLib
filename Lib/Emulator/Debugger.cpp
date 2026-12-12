@@ -382,12 +382,15 @@ void Debugger::handle_input(QPUState const &s, int numQPUs, bool &do_step, bool 
 
 void Debugger::step(int qpu_num, int numQPUs) {
   auto &cout = std::cout;
-  QPUState *s = &m_state.qpu[qpu_num];
-  assert(s != nullptr);
+  QPUState *s_ptr = &m_state.qpu[qpu_num];
+  assert(s_ptr != nullptr);
+  auto &s = *s_ptr;
+
+  if (s.waiting()) return;
 
   bool has_disp_regs = !m_used_regs_pre.empty() || !m_used_regs_pre.empty();
 
-  if (breakpoint_present(s->pc())) {
+  if (breakpoint_present(s.pc())) {
     do_step = true;
   } else if (do_step) {
     do_step = step_no_regs || has_disp_regs;
@@ -395,10 +398,10 @@ void Debugger::step(int qpu_num, int numQPUs) {
   if (!do_step) return;
 
   cout << "=============================================\n"
-       << "QPU: " << qpu_num << " " << s->dump_runstate() << "\n"
-       << "PC : " << s->pc() << "\n"
+       << "QPU: " << qpu_num << " " << s.dump_runstate() << "\n"
+       << "PC : " << s.pc() << "\n"
        << "\n"
-       << cur_instr_block(s->pc());
+       << cur_instr_block(s.pc());
 
   if (has_disp_regs) {
     cout << "\nUsed regular registers:\n";
@@ -412,7 +415,7 @@ void Debugger::step(int qpu_num, int numQPUs) {
     }
   }
 
-  if (disp_qpu_state) cout << s->dump(qpu_num);
+  if (disp_qpu_state) cout << s.dump(qpu_num);
 
   if (!m_heap_view.empty()) {
     cout << "Heap Views (heap size " << (int) m_state.emuHeap.size() << "):\n" 
@@ -425,7 +428,7 @@ void Debugger::step(int qpu_num, int numQPUs) {
 
   bool do_loop = true;
   while (do_loop) {
-    handle_input(*s, numQPUs, do_step, do_loop);
+    handle_input(s, numQPUs, do_step, do_loop);
   }
 }
 

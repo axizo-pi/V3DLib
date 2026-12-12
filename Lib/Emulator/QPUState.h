@@ -46,11 +46,14 @@ private:
   int  m_pc = 0;               // Program counter
   bool m_running = false;      // True if QPU active, false if halted (stopped running)
   bool m_dma_waiting = false;  // True if DMA store/load waits
-  bool m_sema_waiting = false; // True if semaphore blocks
+  int  m_sema_wait   = -1;     // if >= 0, the semaphore that the qpu is waiting upon
 
 public:  
   QPUState();
   ~QPUState();
+
+  void init(int maxReg);
+  void upkeep(State &state);
 
   void qpu_id(int id)         { m_qpu_id = id; }
   int  qpu_id() const         { return m_qpu_id; }
@@ -59,12 +62,10 @@ public:
   bool running() const        { return m_running; }
   void halt()                 { m_running = false; }
   void dma_waiting(bool val)  { m_dma_waiting = val; }
-  void sema_waiting(bool val) { m_sema_waiting = val; }
-  bool waiting() const        { return m_dma_waiting || m_sema_waiting; }
+  void sema_wait(bool stalls, int sema_id);
+  bool sema_waiting(int sema_id) const { return m_sema_wait == sema_id; }
+  bool waiting() const        { return m_dma_waiting || m_sema_wait >= 0; }
   bool run_waiting() const;
-
-  void init(int maxReg);
-  void upkeep(State &state);
 
   std::string dump(Reg const &reg) const;
   std::string dump(int index = -1) const;

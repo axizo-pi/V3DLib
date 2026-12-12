@@ -191,6 +191,22 @@ MAYBE_UNUSED std::string QPUState::dump(int index) const {
 }
 
 
+void QPUState::sema_wait(bool stalls, int sema_id) {
+  //warn << "sema_wait() stalls: " << stalls << ", sema_id: " << sema_id;
+  assert(0 <= sema_id && sema_id < 16);
+
+  if (stalls) {
+    if (m_sema_wait == sema_id) return;     // Already waiting for this semaphore
+    assert(m_sema_wait == -1);              // One semaphore at a time
+    m_sema_wait = sema_id;
+  } else {
+    if (m_sema_wait == -1) return;          // Already active for this semaphore
+    assert(m_sema_wait == sema_id);
+    m_sema_wait = -1;
+  }
+}
+
+
 /**
  * @brief Detemine if qpu is running
  *
@@ -199,9 +215,8 @@ MAYBE_UNUSED std::string QPUState::dump(int index) const {
 bool QPUState::run_waiting() const {
   if (!m_running)              return false;
   if (Mutex::blocks(m_qpu_id)) return false;
-  if (m_sema_waiting)          return false;
 
-  // Can't do this, DMA needs to be handled in regular flow
+  // DMA and semaphore need to be handled in regular flow
   return true;
 }
 
@@ -210,7 +225,12 @@ std::string QPUState::dump_runstate() const {
   if (!m_running)              return "halted";
   if (Mutex::blocks(m_qpu_id)) return "waiting mutex";
   if (m_dma_waiting)           return "waiting DMA";
-  if (m_sema_waiting)          return "stalling semaphore";
+
+  if (m_sema_wait != -1) {
+    std::string ret;
+    ret << "stalling semaphore " << m_sema_wait ;
+    return ret;
+  }
 
   return "active";
 }

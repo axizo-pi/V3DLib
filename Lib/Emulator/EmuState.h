@@ -7,7 +7,7 @@ namespace V3DLib {
 class EmuState {
 public:
   const bool run_v3d;
-  int num_qpus;
+  const int num_qpus;
   Word vpm[VPM_SIZE];      // Shared VPM memory
 
   EmuState(int in_num_qpus, IntList const &in_uniforms, bool in_run_v3d,  bool add_dummy);

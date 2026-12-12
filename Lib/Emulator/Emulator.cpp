@@ -458,8 +458,22 @@ void run_instruction(QPUState &s, State &state, Instr const &instr) {
     }
     break;
 
-    case SINC: if (state.sema_inc(instr.semaId)) s.sema_waiting(true); break;
-    case SDEC: if (state.sema_dec(instr.semaId)) s.sema_waiting(true); break;
+    //
+    // Both sema_inc and sema_dec can block or release.
+    //
+    case SINC: {
+      int id      = instr.semaId;
+      bool stalls = state.sema_inc(id);
+      s.sema_wait(stalls, id);
+    }
+    break;
+
+    case SDEC: {
+      int id      = instr.semaId;
+      bool stalls = state.sema_dec(id);
+      s.sema_wait(stalls, id);
+    }
+    break;
 
     case END:                                // End program (halt)
       s.halt();

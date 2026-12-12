@@ -43,8 +43,6 @@ void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
   nop();                                  header("Start barrier_kernel");
   Int::Ptr dst = ret + (me()*16);
 
-  vc4::barrier_init(sema_count);
-
   For (Int count = 0, count < barrier_loop_count, count++)
     Int val = (count + 1) * me();
     *dst = val;     
@@ -52,8 +50,6 @@ void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
     vc4::barrier(sema_count);             comment("barrier");
     nop();                                comment("End loop");
   End
-
-  vc4::barrier_done();
 
   nop();                                  footer("Done barrier_kernel");
 }
@@ -318,7 +314,7 @@ TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
     to_file("barrier_kernel.txt", k.dump());
 
     //INFO("Single QPU");
-    numQPUs = 2;
+    numQPUs = 3;
     init_arrays(result, expected, numQPUs, barrier_loop_count);
     k.load(&result, &sema_count);
     k.setNumQPUs(numQPUs);
