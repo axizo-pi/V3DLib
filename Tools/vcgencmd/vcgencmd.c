@@ -1,0 +1,120 @@
+/*
+Copyright (c) 2012, Broadcom Europe Ltd
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the copyright holder nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+#include "vcgencmd.h"
+
+
+/* ---- Include Files ---------------------------------------------------- */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+#include <time.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/ioctl.h>		/* ioctl */
+
+#define countof(x) (sizeof x/sizeof *x)
+
+#define VCIO_IOC_MAGIC 100
+#define IOCTL_MBOX_PROPERTY _IOWR(VCIO_IOC_MAGIC, 0, char *)
+
+
+/*
+ * use ioctl to send mbox property message
+ */
+
+static int mbox_property(int file_desc, void *buf)
+{
+   int ret_val = ioctl(file_desc, IOCTL_MBOX_PROPERTY, buf);
+
+   if (ret_val < 0) {
+      printf("ioctl_set_msg failed:%d\n", ret_val);
+   }
+   return ret_val;
+}
+
+
+//static
+int mbox_open()
+{
+   int file_desc;
+   const char *devices[] = {"/dev/vcio_gencmd", "/dev/vcio"};
+   int i;
+   // open a char device file used for communicating with kernel mbox driver
+   // first try the more restrictive interface but fall back to full if unavailable
+   for (i=0; i< (int) countof(devices); i++)
+   {
+      file_desc = open(devices[i], 0);
+      if (file_desc >= 0)
+         return file_desc;
+   }
+   printf("Can't open device file: %s\n", devices[0]);
+   exit(-1);
+}
+
+//static
+void mbox_close(int file_desc) {
+  close(file_desc);
+}
+
+
+#define GET_GENCMD_RESULT 0x00030080
+
+//static
+unsigned gencmd(int file_desc, const char *command, char *result, int result_len)
+{
+   int i=0;
+   unsigned p[(MAX_STRING>>2) + 7];
+   int len = (int) strlen(command);
+   // maximum length for command or response
+   if (len + 1 >= MAX_STRING)
+   {
+     fprintf(stderr, "gencmd length too long : %d\n", len);
+     return -1;
+   }
+   p[i++] = 0; // size
+   p[i++] = 0x00000000; // process request
+
+   p[i++] = GET_GENCMD_RESULT; // (the tag id)
+   p[i++] = MAX_STRING + 4; // buffer_len: response word + command/result
+   p[i++] = 0; // request_len (set to response length)
+   p[i++] = 0; // error repsonse
+
+   memcpy(p+i, command, len + 1);
+   i += MAX_STRING >> 2;
+
+   p[i++] = 0x00000000; // end tag
+   p[0] = (unsigned) (i*sizeof *p); // actual size
+
+   mbox_property(file_desc, p);
+   result[0] = 0;
+   strncat(result, (const char *)(p+6), result_len - 1);
+
+   return p[5];
+}
+

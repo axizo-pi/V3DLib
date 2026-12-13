@@ -1,7 +1,7 @@
 #
 # This file is generated! Editing it directly is a bad idea.
 #
-# Generated on: Fri Dec 11 06:39:31 AM CET 2026
+# Generated on: Sat Dec 12 12:06:17 PM CET 2026
 #
 ###############################################################################
 
@@ -195,6 +195,7 @@ SUB_PROJECTS := \
   HeatMap \
   Mandelbrot \
   RayTracing \
+  vcgencmd \
   ID_use_hex_kernel \
 
 
@@ -230,6 +231,9 @@ Mandelbrot: $(V3DLIB)
 	
 RayTracing: $(V3DLIB)
 	@cd Examples/RayTracing && make DEBUG=${DEBUG}
+	
+vcgencmd: $(V3DLIB)
+	@cd Tools/vcgencmd && make DEBUG=${DEBUG}
 	
 
 #

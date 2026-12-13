@@ -51,6 +51,10 @@ $(OBJ_LOCAL)/%.o: %.cpp $(HEADERFILES)
 	@echo Compiling $<
 	@$(COMPILE) -o $@ $< -MMD -MP -MF"$(@:%.o=%.d)" $(INCLUDE) 
 
+$(OBJ_LOCAL)/%.o: %.c $(HEADERFILES)
+	@echo Compiling $<
+	@$(COMPILE) -o $@ $< -MMD -MP -MF"$(@:%.o=%.d)" $(INCLUDE) 
+
 ifeq ($(IS_LIB), 1)
 #$(info Doing Lib make )
 
