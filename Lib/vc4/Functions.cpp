@@ -157,7 +157,9 @@ FloatExpr ffloor(FloatExpr in_x) {
 void mutex_acquire() {
   assert(Platform::compile::for_vc4());
 
-  Expr::Ptr dummy = mkVar(Var(DUMMY));
+  Var tmpVar = VarGen::fresh();
+  Expr::Ptr dummy = mkVar(tmpVar);
+  //Expr::Ptr dummy = mkVar(Var(DUMMY));
   Expr::Ptr mutex = mkVar(Var(MUTEX_ACQUIRE));  // Read A/B
 
   Stmt::Ptr ptr = Stmt::create_assign(dummy, mutex);
@@ -178,7 +180,13 @@ void mutex_release() {
 
   Expr::Ptr mutex = mkVar(Var(MUTEX_RELEASE));  // Write A/B
 
-  Stmt::Ptr ptr = Stmt::create_assign(mutex, IntExpr(0).expr());
+  Var tmpVar = VarGen::fresh();
+  Expr::Ptr dummy = mkVar(tmpVar);
+  Stmt::Ptr ptr1 = Stmt::create_assign(dummy, IntExpr(127).expr());
+  stmtStack().push(ptr1);
+
+  Stmt::Ptr ptr = Stmt::create_assign(mutex, dummy);
+  //Stmt::Ptr ptr = Stmt::create_assign(mutex, IntExpr(0).expr());
   stmtStack().push(ptr);
 }
 
@@ -239,7 +247,10 @@ void barrier(Int::Ptr p_count) {
 
   vc4::mutex_release();           comment("mutex_release");
 
+#if 0
   If (count < n)
+    Int tmp = 1;
+/*
     semaDec(sema_barrier);        comment("Block one QPU"); // barrier.wait()
 
     //
@@ -251,11 +262,12 @@ void barrier(Int::Ptr p_count) {
     //
     vc4::mutex_acquire();
     vc4::mutex_release();
+*/    
   Else
     // Only the final QPU enters here; safe to reset count
     Int tmp  = 0;                 comment("Reset count");
     *p_count = tmp;
-
+/*
     // Release the other QPU's
     vc4::mutex_acquire();
 
@@ -264,7 +276,9 @@ void barrier(Int::Ptr p_count) {
       vc4::semaInc(sema_barrier); comment("Unblock one QPU");
     End
     vc4::mutex_release();
+*/    
   End
+#endif  
 }
 
 

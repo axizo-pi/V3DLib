@@ -112,7 +112,10 @@ std::string dump_typelist(std::vector<std::size_t> const &typelist, bool cpp_for
 }  // anon namespace
 
 
-BaseKernel::BaseKernel(BaseSettings const &settings) : m_settings(settings) {}
+BaseKernel::BaseKernel(BaseSettings const &settings) :
+  m_settings(settings),
+  m_qpu_timer("QPU timer")
+{}
 
 
 bool BaseKernel::has_compile() const { return m_compile.get() != nullptr; }
@@ -385,7 +388,10 @@ void BaseKernel::qpu(bool wait_complete) {
   assertq(do_execute, err);
 
   s_qpu_call_count++;
+  m_qpu_timer.start();
   compile().invoke(numQPUs(), uniforms, wait_complete);
+  m_qpu_timer.stop();
+  Log::info << m_qpu_timer.dump(false);
 }
 
 

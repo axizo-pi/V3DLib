@@ -129,6 +129,7 @@ protected:
   void load_kernel(struct generated_kernels const &kernels);
 
 private:
+  Timer m_qpu_timer;
   std::string m_generated_kernels;
 
   VCType determine_kernel();
