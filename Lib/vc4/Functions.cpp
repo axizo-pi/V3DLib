@@ -226,15 +226,22 @@ namespace {
  *    would pass first through the semaphore, blocking the other QPU's till eternity.
  *    I foolishly assumed that this would never happen due to logic, but it happened anyway.
  *    Goes to show that for the essential things, you must aim for 100% certainty. TIL.
+ * 
+ * 3. These mutexes keep the QPU pc's together; it is the counterpart of the mutex usage
+ *    in the else-block.
+ * 
+ *    Without this, the QPU's can race ahead and enter the next barrier call (happened),
+ *    while the previous is still being processed. Mayhem ensues.
  */
 void barrier(Int::Ptr p_count) {
   assert(Platform::compile::for_vc4());
+  assertq(false, "Don't use vc4 barrier, can't get it to work.");
 
   nop();                         header("vc4 barrier");
 
   Int n = numQPUs();             // The number of 'threads'
   Int count;                     // This indicates the order in which the QPU's are handled.
-                                 // So '.ount == numQPUs' will be for the final QPU
+                                 // So 'count == numQPUs' will be for the final QPU
 
   //
   // Following block run by a single QPU at a time
@@ -243,40 +250,44 @@ void barrier(Int::Ptr p_count) {
 
   count = *p_count;
   count++;                        comment("Increment count");
+  //If (count > n)
+  // count = 1;
+  //End
   *p_count = count;
 
   vc4::mutex_release();           comment("mutex_release");
 
+  // Active waiting loop - doesn't work either
+  While (count < n)
+    vc4::mutex_acquire();           comment("mutex_acquire");
+    count = *p_count;
+    vc4::mutex_release();           comment("mutex_release");
+  End
+
 #if 0
   If (count < n)
-    Int tmp = 1;
-/*
-    semaDec(sema_barrier);        comment("Block one QPU"); // barrier.wait()
+    Int tmp = 1;                  // Ensures block is not empty
 
-    //
-    // These mutexes keep the QPU pc's together; it is the counterpart of the mutex usage
-    // in the else-block.
-    //
-    // Without this, the QPU's can race ahead and enter the next barrier call (happened),
-    // while the previous is still being processed. Mayhem ensues.
-    //
-    vc4::mutex_acquire();
-    vc4::mutex_release();
-*/    
+    //semaDec(sema_barrier);        comment("Block one QPU"); // barrier.wait()
+
+    //vc4::mutex_acquire();         // Note 3
+    //vc4::mutex_release();
+    
   Else
     // Only the final QPU enters here; safe to reset count
     Int tmp  = 0;                 comment("Reset count");
     *p_count = tmp;
-/*
+
     // Release the other QPU's
-    vc4::mutex_acquire();
+    //vc4::mutex_acquire();
+
 
     // This loop is expensive. TODO think hard for better solution (jump table? simplify condition?)
-    For (Int i = 0, i < (count - 1), i++)
-      vc4::semaInc(sema_barrier); comment("Unblock one QPU");
-    End
-    vc4::mutex_release();
-*/    
+//    For (Int i = 0, i < (count - 1), i++)
+      //vc4::semaInc(sema_barrier); comment("Unblock one QPU");
+//    End
+    
+    //vc4::mutex_release();
   End
 #endif  
 }
