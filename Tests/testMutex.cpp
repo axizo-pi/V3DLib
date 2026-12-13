@@ -296,7 +296,7 @@ TEST_CASE("Test barrier semaphore [barrier][sema]") {
 
 	// Emulator unit test runs on v3d as well
   SUBCASE("Test barrier semaphore emulator") {
-    //Platform::main_mem mem(true);  // Selecting main mem forces emulator
+    Platform::main_mem mem(true);  // Selecting main mem forces emulator
 
     Int::Array result(16);
     Int::Array expected(16);
