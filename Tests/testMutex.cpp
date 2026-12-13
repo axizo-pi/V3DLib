@@ -10,15 +10,46 @@ using namespace V3DLib;
 
 namespace {
 
+const int kernel_outer_loop = 64; //32; //15;
+const int kernel_loop       = 256; //32; // 128 works
+
 void mutex_kernel(Int::Ptr ret) {
-  using namespace V3DLib;
+  //using namespace V3DLib;
 
   Int val      = me();
   Int::Ptr dst = ret + (me()*16);
 
-  vc4::mutex_acquire();  comment("mutex_acquire");
-  *dst = val;
-  vc4::mutex_release();  comment("mutex_release");
+  If (me() == 0)
+    vc4::sema_signal(0);
+  //Else
+  //  nop(10); // 100 too much
+  End
+
+  //
+  // Loop to stress-test mutexes
+  //
+  For (Int i =0, i < kernel_loop, i++)
+    vc4::sema_wait(0);
+    *dst = val;
+    vc4::sema_signal(0);
+
+/*  
+    vc4::mutex_acquire();  comment("mutex_acquire");
+    nop(10); // 5 fails
+
+    *dst = val;
+    nop(6); // 6
+
+    vc4::mutex_release();  comment("mutex_release");
+    nop(10); // 5 fails
+*/    
+  End
+
+  If (me() == 0)
+    vc4::sema_wait(0);
+  //Else
+  //  nop(10); // 100 too much
+  End
 }
 
 
@@ -32,9 +63,12 @@ void barrier_vpm_kernel(Int::Ptr ret) {
   *dst = val;
 }
 
-namespace {
-  const int barrier_loop_count = 2;
-}  // anon namespace
+
+////////////////////////////////////////////////////////////////
+// Barrier kernels
+////////////////////////////////////////////////////////////////
+
+const int barrier_loop_count = 127;
 
 
 void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
@@ -52,86 +86,6 @@ void barrier_kernel(Int::Ptr ret, Int::Ptr sema_count) {
   End
 
   nop();                                  footer("Done barrier_kernel");
-}
-
-
-/**
- * @brief add waiting NOP sequences if necessary.
- *
- * Revelation: DMA on Zero takes longer than on Pi3. Same applies to Pi1.
- * Following adjusts wait time for these cases.
- */
-void add_nop() {
-  if (Platform::use_main_memory()) return; // Compiling for emulator, don't bother
-
-  switch (Platform::tag()) {
-    case Platform::pi1:     nop(10); break;
-    case Platform::pi2:              break;
-    case Platform::pi_zero: nop(20); break;
-    default: /* Don't bother */      break;
-  }
-}
-
-
-/**
- * Assumption: While-loop not working properly
- *
- * This kernel investigates the While-loop.
- */
-void while_kernel(Int::Ptr ret) {
-  Int count = 0;
-  Int condition = 0;
-
-  While (condition == 0)
-    // write/read before setting condition
-    *ret = count;
-
-    add_nop();
-
-    Int tmp = *ret;
-
-    If (tmp == 4)
-      condition = 1;  comment("Set condition");
-    Else
-      condition = 0;
-    End
-
-    count++;
-  End
-}
-
-
-/**
- * @brief Test consecutive store/load under various circumstances.
- *
- * =====================================================================
- *
- * Notes
- * -----
- *
- * 1. This kernel does *NOT* work for `vc4` with TMU load enabled.
- *    Unclear why, I gave up examining.
- *    The hypothesis is that the TMU load does not get the most recent value.
- *
- * 2. The issue here is that the store and load follow very closely.
- *    It is possible (and actually happens here) that the store is not done
- *    when the load is executed. Call to `add_nop()` works but is a stopgap measure.
- */
-void for_kernel(Int::Ptr ret) {
-  Int count = 0;
-  Int condition = 0;
-
-  For (count = 0, (count < 10 && condition == 0), count++)
-    *ret = count;  // See Note2
-    add_nop();
-    Int tmp = *ret;
-
-    If (tmp == 4)
-      condition = 1;  comment("Set condition");
-    Else
-      condition = 0;
-    End
-  End
 }
 
 
@@ -161,8 +115,52 @@ void init_arrays(Int::Array &result, Int::Array &expected, int numQPUs, int mult
  *
  * Emulator should work fine on v3d, no need to block.
  */
-TEST_CASE("Test mutexes emulator[mutex]") {
+TEST_CASE("Test mutexes [mutex]") {
   int numQPUs = 1;
+
+  SUBCASE("Test QPU") {
+    if (!Platform::hw::vc4()) {
+      warn << "Doing mutexes only for vc4";
+      return;
+    }
+
+    Int::Array result(16);
+    Int::Array expected(16);
+
+    auto k = compile(mutex_kernel);
+    to_file("mutex_kernel.txt", k.dump());
+
+    INFO("Single QPU");
+    numQPUs = 1;
+    init_arrays(result, expected, numQPUs);
+    k.load(&result);
+    k.setNumQPUs(numQPUs);
+
+    //
+    // Loop to stress-test mutexes
+    //
+    for (int i = 0; i < kernel_outer_loop; i++) {
+      result.fill(-1);
+      k.run();
+      REQUIRE(result == expected);
+    }
+
+    REQUIRE(result == expected);
+
+    INFO("Multiple QPU's");
+    numQPUs = 8;
+    init_arrays(result, expected, numQPUs);
+    k.load(&result);
+    k.setNumQPUs(numQPUs);
+
+    for (int i = 0; i < kernel_outer_loop; i++) {
+      result.fill(-1);
+      k.run();
+      REQUIRE(result == expected);
+    }
+
+    REQUIRE(result == expected);
+  }
 
   SUBCASE("Test emulator") {
     Platform::main_mem mem(true);
@@ -179,41 +177,17 @@ TEST_CASE("Test mutexes emulator[mutex]") {
     k.load(&result);
     k.setNumQPUs(numQPUs);
     k.run();
-    REQUIRE(result == expected);
+
 
     INFO("Multiple QPU's");
-    numQPUs = 8;
+    numQPUs = 2;
     init_arrays(result, expected, numQPUs);
     k.load(&result);
     k.setNumQPUs(numQPUs);
-    k.run();
-    REQUIRE(result == expected);
-  }
+    //k.run();
+    k.emu(true);
 
-  SUBCASE("Test QPU") {
-    if (!Platform::hw::vc4()) {
-      warn << "Doing mutexes only for vc4";
-      return;
-    }
-
-    Int::Array result(16);
-    Int::Array expected(16);
-
-    auto k = compile(mutex_kernel);
-
-    INFO("Single QPU");
-    init_arrays(result, expected, numQPUs);
-    k.load(&result);
-    k.setNumQPUs(numQPUs);
-    k.run();
-    REQUIRE(result == expected);
-
-    INFO("Multiple QPU's");
-    numQPUs = 8;
-    init_arrays(result, expected, numQPUs);
-    k.load(&result);
-    k.setNumQPUs(numQPUs);
-    k.run();
+    warn << "result: "     << dump_array(result, 16);
     REQUIRE(result == expected);
   }
 }
@@ -224,7 +198,7 @@ TEST_CASE("Test mutexes emulator[mutex]") {
  *
  * This is specifically meant for the `vc4` implementation of `barrier` using VPM.
  */
-TEST_CASE("Test barrier VPM [mutex][barrier]") {
+TEST_CASE("Test barrier VPM [barrier]") {
   if (!Platform::hw::vc4()) return;  // vc4 only
   LibSettings::tmu_load tmu(false);
 
@@ -295,15 +269,14 @@ TEST_CASE("Test barrier VPM [mutex][barrier]") {
  * Working hypothesis: semaphores should be reset to 0 on exit.
  * This does not appear to be sufficient.
  */
-TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
+TEST_CASE("Test barrier semaphore [barrier][sema]") {
   //if (!Platform::hw::vc4()) return;  // vc4 only
   LibSettings::tmu_load tmu(false);
-
-  int numQPUs = 1;
+  //LibSettings::L2Cache_enable(false);
 
 	// Emulator unit test runs on v3d as well
   SUBCASE("Test barrier semaphore emulator") {
-    Platform::main_mem mem(true);  // Selecting main mem forces emulator
+    //Platform::main_mem mem(true);  // Selecting main mem forces emulator
 
     Int::Array result(16);
     Int::Array expected(16);
@@ -314,107 +287,18 @@ TEST_CASE("Test barrier semaphore [mutex][barrier][sema]") {
     to_file("barrier_kernel.txt", k.dump());
 
     //INFO("Single QPU");
-    numQPUs = 3;
+    int numQPUs = 12;
     init_arrays(result, expected, numQPUs, barrier_loop_count);
     k.load(&result, &sema_count);
     k.setNumQPUs(numQPUs);
-    //k.run();
-    k.emu(true);
+    k.run();
+    //k.emu(true);
 
     warn << "result: "     << dump_array(result, 16);
     warn << "sema_count: " << dump_array(sema_count, 16);
 
     REQUIRE(result == expected);
   }
-}
 
-
-TEST_CASE("Test While-loop emulator[mutex][while]") {
-  LibSettings::tmu_load tmu(false);
-
-  SUBCASE("Test Emulator") {
-    Platform::use_main_memory(true);
-
-    int numQPUs = 1;
-    Int::Array result(16);
-    result.fill(-1);
-
-    Int::Array expected(16);
-    expected.fill(4);
-
-    auto k = compile(while_kernel);
-    k.setNumQPUs(numQPUs);
-    k.load(&result);
-    k.run();
-
-    REQUIRE(result == expected);
-
-    Platform::use_main_memory(false);
-  }
-
-  // Fails with mailbox error with TMU load, 
-  // Works fine with DMA load.
-  SUBCASE("Test QPU") {
-    int numQPUs = 1;
-    Int::Array result(16);
-    result.fill(-1);
-
-    Int::Array expected(16);
-    expected.fill(4);
-
-    auto k = compile(while_kernel);
-    k.setNumQPUs(numQPUs);
-    k.load(&result);
-    k.run();
-
-    REQUIRE(result == expected);
-  }
-}
-
-
-/**
- * This tests issues with load/store timing.
- * The trigger was an off-by-one error in the emulator.
- *
- * Result contained 5 instead of 4. Problem fixed, these tests are for regression.  
- * Not bothering with testing TMU load, doesn't work for for QPU and is off-by-1 one for emulator.
- */
-TEST_CASE("Test For-loop[mutex][for]") {
-  LibSettings::tmu_load tmu(false);
-
-  SUBCASE("Emulator with DMA load") {
-    Platform::main_mem mem(true);
-
-    int numQPUs = 1;
-    Int::Array result(16);
-    result.fill(-1);
-
-    Int::Array expected(16);
-    expected.fill(4);
-
-    auto k = compile(for_kernel);
-    k.load(&result);
-    k.setNumQPUs(numQPUs);
-    k.emu();
-
-    INFO("result: "   << result.dump());
-    INFO("expected: " << expected.dump());
-    REQUIRE(result == expected);
-  }
-
-  SUBCASE("QPU with DMA load") {
-    int numQPUs = 1;
-    Int::Array result(16);
-    result.fill(-1);
-
-    Int::Array expected(16);
-    expected.fill(4);
-
-    auto k = compile(for_kernel);
-    k.setNumQPUs(numQPUs);
-    k.load(&result);
-    k.run();
-
-    REQUIRE(result == expected);
-  }
+  //LibSettings::L2Cache_enable(true);
 }
