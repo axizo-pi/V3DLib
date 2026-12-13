@@ -391,7 +391,7 @@ void BaseKernel::qpu(bool wait_complete) {
   m_qpu_timer.start();
   compile().invoke(numQPUs(), uniforms, wait_complete);
   m_qpu_timer.stop();
-  Log::info << m_qpu_timer.dump(false);
+  //Log::info << m_qpu_timer.dump(false);
 }
 
 

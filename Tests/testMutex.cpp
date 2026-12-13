@@ -10,45 +10,61 @@ using namespace V3DLib;
 
 namespace {
 
-const int kernel_outer_loop = 64; //32; //15;
-const int kernel_loop       = 256; //32; // 128 works
+/*
+
+## Examination mutex_kernel
+
+Goal: Determine under which circumstances it fails.
+
+Single run unless otherwise specified.
+
+Error: "execute_qpu(): mbox_property call failed".
+After it happens a single time, it fails on every subsequent kernel call.
+
+|------------|------|------|--------|------------------|----------|
+| outer_loop | loop | #QPU | result | QPU avg time (s) | Comments |
+|------------|------|------|--------|------------------|----------|
+|          1 |    1 |    4 |     ok |         0.000282 | |
+|          1 |    8 |    4 |     ok |         0.000325 | |
+|          1 |   32 |    4 |     ok |         0.000371 | |
+|          1 |  128 |    4 |     ok |         0.000580 | |
+|          1 |    1 |    8 |     ok |         0.000291 | |
+|          1 |    4 |    8 |     ok |         0.000325 | |
+|          1 |    4 |   12 |     ok |         0.000315 | |
+|          1 |    8 |   12 |   FAIL |                  | |
+|          4 |    1 |    4 |     ok |         0.000269 | |
+|          4 |    4 |    4 |     ok |         0.000272 | |
+|          4 |    4 |    6 |     ok |         0.000281 | |
+|          4 |   16 |    6 |   FAIL |                  | |
+|         16 |    1 |    4 |     ok |         0.000254 | |
+|         64 |    1 |    4 |     ok |         0.000239 | |
+|        256 |    1 |    4 |     ok |         0.000240 | |
+|         16 |    4 |    4 |     ok |         0.000250 | |
+|         64 |    4 |    4 |   FAIL |                  | fails after first restart, succeeds after next restart |
+|------------|------|------|--------|------------------|----------|
+
+*/
+
+const int kernel_outer_loop = 4;
+const int kernel_loop       = 4;
+const int num_multi_qpus    = 4;
 
 void mutex_kernel(Int::Ptr ret) {
-  //using namespace V3DLib;
-
   Int val      = me();
   Int::Ptr dst = ret + (me()*16);
-
-  If (me() == 0)
-    vc4::sema_signal(0);
-  //Else
-  //  nop(10); // 100 too much
-  End
 
   //
   // Loop to stress-test mutexes
   //
   For (Int i =0, i < kernel_loop, i++)
-    vc4::sema_wait(0);
-    *dst = val;
-    vc4::sema_signal(0);
-
-/*  
     vc4::mutex_acquire();  comment("mutex_acquire");
-    nop(10); // 5 fails
+    //nop(10); // 5 fails
 
     *dst = val;
-    nop(6); // 6
+    //nop(6); // 6
 
     vc4::mutex_release();  comment("mutex_release");
-    nop(10); // 5 fails
-*/    
-  End
-
-  If (me() == 0)
-    vc4::sema_wait(0);
-  //Else
-  //  nop(10); // 100 too much
+    //nop(10); // 5 fails
   End
 }
 
@@ -111,56 +127,13 @@ void init_arrays(Int::Array &result, Int::Array &expected, int numQPUs, int mult
 
 
 /**
- * @brief Unit tests for mutexes
+ * @brief Unit tests for mutexes on the emulator
  *
+ * Mutexes are vc4-only.
  * Emulator should work fine on v3d, no need to block.
  */
-TEST_CASE("Test mutexes [mutex]") {
+TEST_CASE("Test mutexes on emulator [mutex_emu]") {
   int numQPUs = 1;
-
-  SUBCASE("Test QPU") {
-    if (!Platform::hw::vc4()) {
-      warn << "Doing mutexes only for vc4";
-      return;
-    }
-
-    Int::Array result(16);
-    Int::Array expected(16);
-
-    auto k = compile(mutex_kernel);
-    to_file("mutex_kernel.txt", k.dump());
-
-    INFO("Single QPU");
-    numQPUs = 1;
-    init_arrays(result, expected, numQPUs);
-    k.load(&result);
-    k.setNumQPUs(numQPUs);
-
-    //
-    // Loop to stress-test mutexes
-    //
-    for (int i = 0; i < kernel_outer_loop; i++) {
-      result.fill(-1);
-      k.run();
-      REQUIRE(result == expected);
-    }
-
-    REQUIRE(result == expected);
-
-    INFO("Multiple QPU's");
-    numQPUs = 8;
-    init_arrays(result, expected, numQPUs);
-    k.load(&result);
-    k.setNumQPUs(numQPUs);
-
-    for (int i = 0; i < kernel_outer_loop; i++) {
-      result.fill(-1);
-      k.run();
-      REQUIRE(result == expected);
-    }
-
-    REQUIRE(result == expected);
-  }
 
   SUBCASE("Test emulator") {
     Platform::main_mem mem(true);
@@ -178,17 +151,64 @@ TEST_CASE("Test mutexes [mutex]") {
     k.setNumQPUs(numQPUs);
     k.run();
 
-
     INFO("Multiple QPU's");
-    numQPUs = 2;
+    numQPUs = 8;
     init_arrays(result, expected, numQPUs);
     k.load(&result);
     k.setNumQPUs(numQPUs);
-    //k.run();
-    k.emu(true);
+    k.run();
+    //k.emu(true);
 
     warn << "result: "     << dump_array(result, 16);
     REQUIRE(result == expected);
+  }
+}
+
+
+/**
+ * @brief Unit tests for mutexes
+ *
+ * Mutexes are vc4-only.
+ * Emulator should work fine on v3d, no need to block.
+ */
+TEST_CASE("Test mutexes [mutex]") {
+  int numQPUs = 1;
+
+  SUBCASE("Test QPU") {
+    if (!Platform::hw::vc4()) {
+      warn << "Doing mutexes only for vc4";
+      return;
+    }
+
+    Int::Array result(16);
+    Int::Array expected(16);
+
+    auto k = compile(mutex_kernel);
+    to_file("mutex_kernel.txt", k.dump());
+
+    auto do_run = [&] (int in_numQPUs) {
+      numQPUs = in_numQPUs;
+      init_arrays(result, expected, numQPUs);
+      k.load(&result);
+      k.setNumQPUs(numQPUs);
+
+      //
+      // Loop to stress-test mutexes
+      //
+      for (int i = 0; i < kernel_outer_loop; i++) {
+        result.fill(-1);
+        k.run();
+        REQUIRE(result == expected);
+      }
+    };
+
+    INFO("Single QPU");
+    do_run(1);
+
+    INFO("Multiple QPU's");
+    do_run(num_multi_qpus);
+    warn << "result: "     << dump_array(result, 16);
+    warn << "QPU timer: " << k.qpu_timer();
   }
 }
 

@@ -89,6 +89,7 @@ public:
   bool has_errors() const;
   std::string info() const;
   static int qpu_call_count();
+  std::string qpu_timer() { return m_qpu_timer.dump(false); }
 
   /**
    * @brief Load uniform values
