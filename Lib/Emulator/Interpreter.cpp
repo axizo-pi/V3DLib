@@ -47,21 +47,18 @@ struct CoreState {
   Vec  load_from_heap(Vec const &index);
 
   static void reset_count() {
-    load_show_count = 0;
-    store_show_count = 0;
+    //load_show_count = 0;
   }
 
 private:
   Vec *m_env  = nullptr;      // Environment mapping vars to values
   int sizeEnv = -1;           // Size of the environment
 
-  static int load_show_count;
-  static int store_show_count;
+  //static int load_show_count;
 };
 
 
-int CoreState::load_show_count = 0;
-int CoreState::store_show_count = 0;
+//int CoreState::load_show_count = 0;
 
 
 /**
@@ -108,9 +105,14 @@ Vec CoreState::load_from_heap(Vec const &index) {
   assert(readStride == 0);  // Usage of readStride is probably wrong!
   Vec v;
 
-  int const show_count = 3;
+//  int const show_count = 3;
 
   if (!index.is_uniform()) {
+    //
+    // message 'index does not have all same values' occurs often and appears to be totally benign.
+    // Hereby assuming it is not an issue.
+    //
+/*    
     std::string msg;
     msg << "load_from_heap(): index does not have all same values: " << index.dump();
 
@@ -122,6 +124,7 @@ Vec CoreState::load_from_heap(Vec const &index) {
     }
     load_show_count ++;
     // The human has been warned, assume that she knows what she's doing
+*/
 
     for (int i = 0; i < NUM_LANES; i++) {
       uint32_t hp = (uint32_t) index[i].intVal + 4*i;

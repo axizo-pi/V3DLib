@@ -26,7 +26,7 @@ int s_index            = 0;    //> Prefix index for animate
  *              This is to output the final image.
  *              It is possible that the final image is the same as the previous image, soit.
  */
-void save_animate(std::function<void(Image &img)> plot_image, bool force) {
+void save_animate(std::function<void(Image &img)> plot_image, int batch_steps, bool force) {
   if (!settings.do_animate) return;
 
   if (force || (animate_count >= ANIMATE_SKIP)) {
@@ -46,6 +46,6 @@ void save_animate(std::function<void(Image &img)> plot_image, bool force) {
       animate_count -= ANIMATE_SKIP;
     }
 
-    animate_count += batch_steps();
+    animate_count += batch_steps;
   }
 }

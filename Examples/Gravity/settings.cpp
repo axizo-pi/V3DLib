@@ -104,8 +104,7 @@ std::string GravitySettings::dump() const {
   ret << "\n\nGravity Settings:\n"
       << "  num_qpus     : " << num_qpus       << "\n"
       << "  num_entitites: " << num_entities   << "\n"
-      << "  years        : " << years          << "\n"
-      << "  batch_steps(): " << batch_steps()  << "\n";
+      << "  years        : " << years          << "\n";
 
   return ret;
 }

@@ -29,9 +29,10 @@ struct Context {
     ACC_CONSTANT  = ((float) BIG_G) * DIST_FACTOR / MASS_FACTOR * DIST_FACTOR;
     comment("Init ACC_CONSTANT");
 
-    Count        = batch_steps();
     num_entities = in_num_entities; // Must be multiple of 16
     delta_t      = (float) day_s;   comment("init delta_t");
+
+    Count = (Platform::compile::for_vc4())?BATCH_STEPS_VC4:BATCH_STEPS;
   }
 
   // See Note 1

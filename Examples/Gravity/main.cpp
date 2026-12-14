@@ -50,7 +50,7 @@ using namespace Log;
  * The performance, however, is dismal compared to `v3d`.
  */
 void init_platform() {
-  Log::warn << "\n===============================================\n"
+  Log::info << "\n===============================================\n"
             << "= Start Gravity\n"
             << "===============================================";
 
@@ -146,6 +146,7 @@ void run_gpu_kernel() {
   //to_file("Gravity_kernel.cpp", k.compile().dump_kernel_hex());
   k.setNumQPUs(settings.num_qpus);
 
+
   k.load(
     &m.x, &m.y, &m.z,
     &m.v_x, &m.v_y, &m.v_z,
@@ -154,7 +155,14 @@ void run_gpu_kernel() {
     settings.num_entities
   );
 
+
   {
+    warn << "Kernel type: " << k.compile().kernel_type_str() << " (" << k.compile().kernel_type() << ")";
+    int batch_steps = BATCH_STEPS;
+    if (k.compile().kernel_type() == VCType::vc4) {
+      batch_steps = BATCH_STEPS_VC4;
+    }
+
     timers.start("QPU gravity");
 
     double t = 0;
@@ -162,12 +170,12 @@ void run_gpu_kernel() {
       k.run();
 
       plot_image(m.orbit_img);        // Update the orbit image - always done
-      save_animate(plot_image);
-      t += batch_steps() * day_s;
+      save_animate(plot_image, batch_steps);
+      t += batch_steps * day_s;
     }
 
     m.save_orbits();                  // Save orbit image if specified
-    save_animate(plot_image, true);
+    save_animate(plot_image, batch_steps, true);
     timers.stop("QPU gravity");
   }
 }
