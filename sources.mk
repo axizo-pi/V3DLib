@@ -1,7 +1,7 @@
 #
 # This file is generated! Editing it directly is a bad idea.
 #
-# Generated on: Sun Dec 13 08:57:43 AM CET 2026
+# Generated on: Mon Dec 14 10:36:07 AM CET 2026
 #
 ###############################################################################
 
@@ -186,6 +186,7 @@ TESTS_FILES := \
 SUB_PROJECTS := \
   Rot3D \
   Gravity \
+  LSTM2 \
   Lib \
   GRU \
   LSTM \
@@ -204,6 +205,9 @@ Rot3D: $(V3DLIB)
 	
 Gravity: $(V3DLIB)
 	@cd Examples/Gravity && make DEBUG=${DEBUG}
+	
+LSTM2: $(V3DLIB)
+	@cd Examples/NN/LSTM2 && make DEBUG=${DEBUG}
 	
 Lib: $(V3DLIB)
 	@cd Examples/NN/Lib && make DEBUG=${DEBUG}
