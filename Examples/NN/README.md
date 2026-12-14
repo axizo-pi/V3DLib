@@ -91,3 +91,9 @@ Because the operations are not transparent, I am currently hesitant to use these
     user	0m0.004s
     sys	0m0.004s
 
+-------------------------------------------
+## Interesting Links
+
+- [pytorch](https://github.com/pytorch/pytorch)
+- [JEPA](https://www.turingpost.com/p/jepa)
+- [TwIL-8B](https://huggingface.co/webAI-Official/TwIL-8B)
