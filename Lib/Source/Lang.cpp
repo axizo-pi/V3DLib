@@ -117,7 +117,7 @@ Stmt::Ptr cur_stmt() {
   auto stmt = stmtStack().last_stmt(false);
 
   if (stmt == nullptr) {
-    cerr << "header() no statement to add comment to. Stack:\n"
+    cerr << "header() no statement to add comment to Stack:\n"
          << stmtStack().dump();
   }
 

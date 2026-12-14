@@ -41,23 +41,52 @@ private:
  * @brief State of a single QPU.
  */
 struct QPUState {
-  int id = 0;                          // QPU id
+private:
+  int  m_qpu_id  = 0;
+  int  m_pc = 0;               // Program counter
+  bool m_running = false;      // True if QPU active, false if halted (stopped running)
+  bool m_dma_waiting = false;  // True if DMA store/load waits
+  int  m_sema_wait   = -1;     // if >= 0, the semaphore that the qpu is waiting upon
+
+public:  
+  QPUState();
+  ~QPUState();
+
+  void init(int maxReg);
+  void upkeep(State &state);
+
+  void qpu_id(int id)         { m_qpu_id = id; }
+  int  qpu_id() const         { return m_qpu_id; }
+  int  pc() const             { return m_pc; }
+  void pc_inc()               { m_pc++; }
+  bool running() const        { return m_running; }
+  void halt()                 { m_running = false; }
+  void dma_waiting(bool val)  { m_dma_waiting = val; }
+  void sema_wait(bool stalls, int sema_id);
+  bool sema_waiting(int sema_id) const { return m_sema_wait == sema_id; }
+  bool waiting() const        { return m_dma_waiting || m_sema_wait >= 0; }
+  bool run_waiting() const;
+
+  std::string dump(Reg const &reg) const;
+  std::string dump(int index = -1) const;
+  std::string dump_runstate() const;
+
+// TODO combine in structs
+//private:
   int nextUniform = -2;                // Pointer to next uniform to read
   Seq<Vec> loadBuffer = 8;             // Load buffer for loads via TMU, 8 is initial size
 
-  int readPitch = 0;                   // Read pitch
-  int writeStride = 0;                 // Write stride
-
-  bool running = false;                // Is QPU active, or has it halted?
-  bool waiting = false;                // True if DMA store/load waits
-  int pc = 0;                          // Program counter
   Vec* regFileA = nullptr;             // Register file A
   int sizeRegFileA = 0;                // (and size)
   Vec* regFileB = nullptr;             // Register file B
   int sizeRegFileB = 0;                // (and size)
+
   Vec accum[6];                        // Accumulator registers
   bool negFlags[NUM_LANES];            // Negative flags
   bool zeroFlags[NUM_LANES];           // Zero flags
+
+  int readPitch = 0;                   // Read pitch
+  int writeStride = 0;                 // Write stride
 
   DMAAddr dmaLoad;                     // DMA load address
   DMAAddr dmaStore;                    // DMA store address
@@ -67,14 +96,6 @@ struct QPUState {
   VPMStoreReq vpmStoreSetup;           // VPM store setup
 
   SFU sfu;
-
-  QPUState();
-  ~QPUState();
-
-  void init(int maxReg);
-  void upkeep(State &state);
-  std::string dump(int index = -1) const;
-  std::string dump_runstate() const;
 
   // Delayed branch support
   const int MAX_JUMP_COUNT = 4;

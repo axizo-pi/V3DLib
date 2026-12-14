@@ -1,4 +1,5 @@
 #include "QPUState.h"
+#include "Mutex.h"
 #include "DMA.h"
 
 namespace V3DLib {
@@ -61,7 +62,7 @@ QPUState::~QPUState() {
 
 
 void QPUState::init(int maxReg) {
-  running      = true;
+  m_running    = true;
   regFileA     = new Vec [maxReg+1];
   sizeRegFileA = maxReg+1;
   regFileB     = new Vec [maxReg+1];
@@ -74,16 +75,16 @@ void QPUState::upkeep(State &state) {
 
   dmaLoad.upkeep();
   if (dmaLoad.done_waiting()) {
-    //cdebug << "QPUState::upkeep() DMA load done waiting";
     DMA::load(this, &state);
     dmaLoad.active(false);
+    m_dma_waiting = false;
   }
 
   dmaStore.upkeep();
   if (dmaStore.done_waiting()) {
-    //cdebug << "QPUState::upkeep() DMA store done waiting";
     DMA::store(this, &state);
     dmaStore.active(false);
+    m_dma_waiting = false;
   }
 
   if (m_take_jump) {
@@ -91,13 +92,31 @@ void QPUState::upkeep(State &state) {
 
     if (m_jump_count >= MAX_JUMP_COUNT) {  // >= paranoia
       m_take_jump = false;
-      pc += m_jump_offset;
+      m_pc += m_jump_offset;
       m_jump_count  = 0;
       m_jump_offset = 0;
     }
   }
+}
 
-  waiting = false;
+
+std::string QPUState::dump(Reg const &reg) const {
+  std::string ret;
+
+  switch(reg.tag) {
+  case REG_A:
+    ret << regFileA[reg.regId].dump();
+    break;
+  case REG_B:
+    ret << regFileB[reg.regId].dump();
+    break;
+  case ACC:
+    ret << accum[reg.regId].dump();
+    break;
+  default: assert(false); break;
+  }
+
+  return ret;
 }
 
 
@@ -127,7 +146,7 @@ MAYBE_UNUSED std::string QPUState::dump(int index) const {
 
   ret << "\n"
       << "--------------------\n"
-      << "PC: " << pc << "\n"
+      << "PC: " << m_pc << "\n"
       << "running: " << dump_runstate() << "\n";
 
   if (m_take_jump) {
@@ -172,8 +191,48 @@ MAYBE_UNUSED std::string QPUState::dump(int index) const {
 }
 
 
+void QPUState::sema_wait(bool stalls, int sema_id) {
+  //warn << "sema_wait() stalls: " << stalls << ", sema_id: " << sema_id;
+  assert(0 <= sema_id && sema_id < 16);
+
+  if (stalls) {
+    if (m_sema_wait == sema_id) return;     // Already waiting for this semaphore
+    assert(m_sema_wait == -1);              // One semaphore at a time
+    m_sema_wait = sema_id;
+  } else {
+    if (m_sema_wait == -1) return;          // Already active for this semaphore
+    assert(m_sema_wait == sema_id);
+    m_sema_wait = -1;
+  }
+}
+
+
+/**
+ * @brief Detemine if qpu is running
+ *
+ * @return Return true if qpu is running, false otherwise
+ */
+bool QPUState::run_waiting() const {
+  if (!m_running)              return false;
+  if (Mutex::blocks(m_qpu_id)) return false;
+
+  // DMA and semaphore need to be handled in regular flow
+  return true;
+}
+
+
 std::string QPUState::dump_runstate() const {
-  return (running?(waiting?"waiting/stalled":"active"):"halted");
+  if (!m_running)              return "halted";
+  if (Mutex::blocks(m_qpu_id)) return "waiting mutex";
+  if (m_dma_waiting)           return "waiting DMA";
+
+  if (m_sema_wait != -1) {
+    std::string ret;
+    ret << "stalling semaphore " << m_sema_wait ;
+    return ret;
+  }
+
+  return "active";
 }
 
 } // namespace V3DLib

@@ -159,11 +159,11 @@ void scalar_run(Image &img) {
     }
 
     plot_image(img);           // Update orbits image
-    save_animate(plot_image);
+    save_animate(plot_image, BATCH_STEPS);
 
     t += BATCH_STEPS * day_s;
   }
 
-  save_animate(plot_image, true);
+  save_animate(plot_image, BATCH_STEPS, true);
   timers.stop("cpu gravity");
 }

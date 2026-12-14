@@ -8,7 +8,7 @@ std::string ProfileOutput::out_data::str() const {
   std::string params;
   params << "\"-n=" << num_qpus << " " << "-d=" << Dim << "\"";
 
-  ret << tabbed(14, params) << ", " << timer;
+  ret << string::tabbed(14, params) << ", " << timer;
 
   return ret;
 }

@@ -50,7 +50,7 @@ Vec DMA_readReg(QPUState* s, State* g, Reg reg, bool &handled) {
     case SPECIAL_DMA_LD_WAIT: {
       if (s->dmaLoad.waiting()) {
         // This actually happens; see loadRequest() in LoadStore.cpp.
-        s->waiting = true;
+        s->dma_waiting(true);
       }
       return v; // Return value unspecified
     }
@@ -61,7 +61,7 @@ Vec DMA_readReg(QPUState* s, State* g, Reg reg, bool &handled) {
     //
     case SPECIAL_DMA_ST_WAIT: {
       if (s->dmaStore.waiting()) {  // Also happens
-        s->waiting = true;
+        s->dma_waiting(true);
       }
       return v; // Return value unspecified
     }
@@ -88,12 +88,8 @@ Vec read_special_register(QPUState &s, State &g, Reg reg) {
       assertq(false, "read_special_register(): not expecting SPECIAL_UNIFORM to be handled any more");
       break;
 
-    case SPECIAL_QPU_NUM:
-      return Vec(s.id);
-
-    case SPECIAL_MUTEX_ACQUIRE:
-      Mutex::acquire(s.id);
-      break;
+    case SPECIAL_QPU_NUM:       return Vec(s.qpu_id());
+    case SPECIAL_MUTEX_ACQUIRE: Mutex::acquire(s.qpu_id()); break;
 
     default: {
       bool handled;
@@ -320,8 +316,7 @@ void write_special_register(QPUState* s, State* g, bool setFlags, AssignCond con
     }
 
     case SPECIAL_MUTEX_RELEASE:
-      //warn << "read_special_register() handling SPECIAL_MUTEX_RELEASE";
-      Mutex::release(s->id);
+      Mutex::release(s->qpu_id());
       return;
 
     default:
@@ -421,7 +416,7 @@ void run_instruction(QPUState &s, State &state, Instr const &instr) {
         Vec b;
 
         if (instr.isUniformLoad()) {
-          a = state.get_uniform(s.id, s.nextUniform);
+          a = state.get_uniform(s.qpu_id(), s.nextUniform);
           b = a; 
         } else {
           a = readRegOrImm(&s, state, instr.ALU.srcA);
@@ -463,11 +458,25 @@ void run_instruction(QPUState &s, State &state, Instr const &instr) {
     }
     break;
 
-    case SINC: if (state.sema_inc(instr.semaId)) s.waiting = true; break;
-    case SDEC: if (state.sema_dec(instr.semaId)) s.waiting = true; break;
+    //
+    // Both sema_inc and sema_dec can block or release.
+    //
+    case SINC: {
+      int id      = instr.semaId;
+      bool stalls = state.sema_inc(id);
+      s.sema_wait(stalls, id);
+    }
+    break;
+
+    case SDEC: {
+      int id      = instr.semaId;
+      bool stalls = state.sema_dec(id);
+      s.sema_wait(stalls, id);
+    }
+    break;
 
     case END:                                // End program (halt)
-      s.running = false;
+      s.halt();
     break;
 
     case BRL:                                // Branch to label; v3d
@@ -481,6 +490,17 @@ void run_instruction(QPUState &s, State &state, Instr const &instr) {
     break;  // ignore
 
     default: assert(false);
+  }
+}
+
+
+void init_state(State &state, BufferObject &heap, int numQPUs, int maxReg) {
+  state.emuHeap.heap_view(heap);
+
+  for (int i = 0; i < numQPUs; i++) {
+    QPUState &q = state.qpu[i];
+    q.qpu_id(i);
+    q.init(maxReg);
   }
 }
 
@@ -518,43 +538,43 @@ void emulate(
   }
 
   State state(numQPUs, uniforms);
-  state.emuHeap.heap_view(heap);
-
-  // Initialise state
-  for (int i = 0; i < numQPUs; i++) {
-    QPUState &q = state.qpu[i];
-    q.id = i;
-    q.init(maxReg);
-  }
+  init_state(state, heap, numQPUs, maxReg);
 
   bool anyRunning = true;
 
   Debugger debugger(state, instrs);
-  if (do_debug) debugger.add_breakpoint(0);
+  if (do_debug) debugger.add_breakpoint(0);  // This also signals that the debugger is active
 
   while (anyRunning) {
     anyRunning = false;
 
+    //
     // Execute an instruction in each active QPU
+    //
     for (int i = 0; i < numQPUs; i++) {
-      if (Mutex::blocks(i)) continue;
-
       QPUState &s = state.qpu[i];
 
-      if (s.running) {
-        assert(s.pc < instrs.size());
-        anyRunning = true;
-        s.upkeep(state);
+      if (!s.running()) continue;
+      anyRunning = true;
+      if (!s.run_waiting()) continue;
 
-        Instr const instr = instrs.get(s.pc);
+      assert(s.pc() < instrs.size());
+      s.upkeep(state);
+
+      Instr const instr = instrs.get(s.pc());
+
+      if (!do_debug) {
+        run_instruction(s, state, instr);
+      } else {
+        debugger.store_used_regs(instr, s, true);
+
         run_instruction(s, state, instr);
 
+        debugger.store_used_regs(instr, s, false);
         debugger.step(i, numQPUs);
-
-        if (!s.waiting) {
-          s.pc++;
-        }
       }
+
+      if (!s.waiting()) s.pc_inc();
     }
   }
 }

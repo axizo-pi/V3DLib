@@ -13,9 +13,8 @@ struct State : public EmuState {
   QPUState qpu[MAX_QPUS];  // State of each QPU
   Data emuHeap;
 
-  State(int in_num_qpus, IntList const &in_uniforms) : EmuState(in_num_qpus, in_uniforms, false, true) {}
+  State(int in_num_qpus, IntList const &in_uniforms);
 };
-
 
 } // namespace V3DLib
 

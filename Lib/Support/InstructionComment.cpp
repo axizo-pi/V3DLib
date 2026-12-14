@@ -11,10 +11,10 @@ void assign_header(std::string &header, std::string const &msg) {
     // If input is same as current, ignore
     if (msg == header) return;
 
-    warn << "assign_header() Header comment already has a value when setting it\n"
+    // Concat of headers is actually allowed.
+    info << "assign_header() Header comment already has a value when setting it\n"
          << "current: " << header << "\n"
-         << "new: "     << msg      << "\n"
-    ;
+         << "new: "     << msg    << "\n";
   }
 
   if (!header.empty()) {
@@ -181,7 +181,7 @@ std::string InstructionComment::emit_comment(int instr_size, int max_size, std::
   if (spaces < 2) spaces = 2;
 
   std::string ret;
-  ret << tabs(spaces) << comment_prefix << " " << m_comment;
+  ret << string::tabs(spaces) << comment_prefix << " " << m_comment;
   return ret;
 }
 

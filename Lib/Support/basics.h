@@ -30,12 +30,7 @@ inline void fatal(std::string const &msg) {
 
 }  // V3DLib
 
-
 void findAndReplaceAll(std::string &data, std::string toSearch, std::string replaceStr);
-
-std::string tabbed(int tab_size, std::string const &val);
-std::string tabbed(int tab_size, int val);
-inline std::string tabs(int tab_size) { return tabbed(tab_size, ""); }
 
 std::string title(std::string const &str);
 

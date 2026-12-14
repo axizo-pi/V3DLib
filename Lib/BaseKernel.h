@@ -89,6 +89,7 @@ public:
   bool has_errors() const;
   std::string info() const;
   static int qpu_call_count();
+  std::string qpu_timer() { return m_qpu_timer.dump(false); }
 
   /**
    * @brief Load uniform values
@@ -129,6 +130,7 @@ protected:
   void load_kernel(struct generated_kernels const &kernels);
 
 private:
+  Timer m_qpu_timer;
   std::string m_generated_kernels;
 
   VCType determine_kernel();

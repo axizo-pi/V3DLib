@@ -17,12 +17,3 @@ void set_num_years(int val) {
   assert(val > 0);
   t_end = ((double) val) * YEAR;
 }
-
-
-int batch_steps() {
-  if (Platform::running::vc4()) {
-    return 1;
-  } else {
-    return BATCH_STEPS;
-  }
-}

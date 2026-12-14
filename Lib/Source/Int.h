@@ -92,15 +92,6 @@ IntExpr bnot(IntExpr a);
 IntExpr operator/(IntExpr a, IntExpr b);
 IntExpr operator%(IntExpr a, IntExpr b);
 
-
-// ============================================================================
-// Global Operations
-//
-// Not specifically related to `Int`.
-// ============================================================================
-
-void barrier();
-
 }  // namespace V3DLib
 
 #endif  // _V3DLIB_SOURCE_INT_H_

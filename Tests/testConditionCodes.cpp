@@ -51,6 +51,7 @@ const int VEC_SIZE = 16;
  * `cond = 'push*'` sets the conditional flag A
  */
 Instructions qpu_cond_push_a() {
+  assert(running_on_v3d());
   Instructions ret;
 
   auto set_cond_push = [] (Mnemonic &instr, int index) {
@@ -97,7 +98,7 @@ Instructions qpu_cond_push_a() {
         << tmuwt().add(r2, r2, r1)  // *ptr = val; ptr += 64
         << mov(r0, SmallImm(0));
 
-    instr = nop().mov(r0, SmallImm(1));
+    instr = v3d::nop().mov(r0, SmallImm(1));
     set_cond_if(instr, index);
 
     ret << instr
@@ -107,16 +108,14 @@ Instructions qpu_cond_push_a() {
   }
   
 
-  ret << nop().thrsw()
-      << nop().thrsw()
-      << nop()
-      << nop()
-      << nop().thrsw()
-      << nop()
-      << nop()
-      << nop();
-
-
+  ret << v3d::nop().thrsw()
+      << v3d::nop().thrsw()
+      << v3d::nop()
+      << v3d::nop()
+      << v3d::nop().thrsw()
+      << v3d::nop()
+      << v3d::nop()
+      << v3d::nop();
 
   return ret;
 }

@@ -1,25 +1,46 @@
 /**
  * /file
  *
- * ## Timing `vc7`
+ * ## Profile Timing
  *
- * - 20261031
- * - Default 250 years
+ * - 20261031, 20261214
+ * - Defaults
+ *   * 250 years
+ *   *  32 entities
+ *   * `vc4` 1 (batch) step, `v3d` 2 steps (also cpu and emulators)
  * - Ordered model with equidistant asteroids in the orbital plane
+ * - Interpreter (all defaults):
+ *   * `vc4`:  (-nmax)
+ *   * `vc7`: 915.837546s
  *
- * |--------|--------|-----------|----------|-----------------------------------------|
- * | Kernel | #QPU's | #Entities | Time (s) | Comment
- * |--------|--------|-----------|----------|-----------------------------------------|
- * | cpu    |      - |       128 |  110.814 |                                         |
- * | qpu    |      1 |         " |   53.165 |                                         |
- * |        |     16 |         " |    8.731 |                                         |
- * | cpu    |      - |       288 |  561.344 |                                         |
- * | qpu    |      1 |         " |  228.202 |                                         |
- * |        |     16 |         " |   23.355 |                                         |
- * | cpu    |      - |      1024 |        - | Previous test 20260127 was over 2 hours |
- * | qpu    |      1 |         " | 2842.475 | Accidentally ran 2 instances of gravity |
- * |        |     16 |         " |  205.503 |                                         |
- * |--------|--------|-----------|----------|-----------------------------------------|
+ *   Output is good.
+ *   Not bothering with emulator, takes too long (although I _should_ check output).
+ *
+ * |----------|--------|--------|-----------|-------|----------|-----------------------------------------|
+ * | Platform | Kernel | #QPU's | #Entities | Steps | Time (s) | Comment
+ * |----------|--------|--------|-----------|-------|----------|-----------------------------------------|
+ * |      vc7 | cpu    |      - |       128 |     2 |  110.814 |                                         |
+ * |          | qpu    |      1 |         " |       |   53.165 |                                         |
+ * |          |        |     16 |         " |       |    8.731 |                                         |
+ * |          | cpu    |      - |       288 |       |  561.344 |                                         |
+ * |          | qpu    |      1 |         " |       |  228.202 |                                         |
+ * |          |        |     16 |         " |       |   23.355 |                                         |
+ * |          | cpu    |      - |      1024 |       |        - | Previous test 20260127 was over 2 hours |
+ * |          | qpu    |      1 |         " |       | 2842.475 | Accidentally ran 2 instances of gravity |
+ * |          |        |     16 |         " |       |  205.503 |                                         |
+ * |          | qpu    |      1 |        32 |     4 |    6.137 |                                         |
+ * |          | qpu    |      1 |       128 |       |   53.709 |                                         |
+ * |          | qpu    |     16 |       128 |       |    6.058 | Some improvement for multi-QPU, but not much |
+ * |          | qpu    |     16 |       288 |       |   20.288 |                                         |
+ * |          | qpu    |     16 |      1024 |       |  198.372 |                                         |
+ * |      vc4 | cpu    |      - |        32 |     1 |   40.889 |                                         |
+ * |          | qpu    |      1 |           |       |   37.064 |                                         |
+ * |          | qpu    |     12 |           |       |   40.390 |                                         |
+ * |          | cpu    |      - |       128 |       |  700.561 |                                         |
+ * |          | qpu    |      1 |         " |       |  249.442 |                                         |
+ * |          |        |     12 |         " |       |   73.665 |                                         |
+ * |          |        |     12 |       288 |       |  173.163 |                                         |
+ * |----------|--------|--------|-----------|-------|----------|-----------------------------------------|
  */
 #include "settings.h"
 #include "animate.h"
@@ -50,7 +71,7 @@ using namespace Log;
  * The performance, however, is dismal compared to `v3d`.
  */
 void init_platform() {
-  Log::warn << "\n===============================================\n"
+  Log::info << "\n===============================================\n"
             << "= Start Gravity\n"
             << "===============================================";
 
@@ -146,6 +167,7 @@ void run_gpu_kernel() {
   //to_file("Gravity_kernel.cpp", k.compile().dump_kernel_hex());
   k.setNumQPUs(settings.num_qpus);
 
+
   k.load(
     &m.x, &m.y, &m.z,
     &m.v_x, &m.v_y, &m.v_z,
@@ -154,7 +176,14 @@ void run_gpu_kernel() {
     settings.num_entities
   );
 
+
   {
+    warn << "Kernel type: " << k.compile().kernel_type_str() << " (" << k.compile().kernel_type() << ")";
+    int batch_steps = BATCH_STEPS;
+    if (k.compile().kernel_type() == VCType::vc4) {
+      batch_steps = BATCH_STEPS_VC4;
+    }
+
     timers.start("QPU gravity");
 
     double t = 0;
@@ -162,12 +191,12 @@ void run_gpu_kernel() {
       k.run();
 
       plot_image(m.orbit_img);        // Update the orbit image - always done
-      save_animate(plot_image);
-      t += batch_steps() * day_s;
+      save_animate(plot_image, batch_steps);
+      t += batch_steps * day_s;
     }
 
     m.save_orbits();                  // Save orbit image if specified
-    save_animate(plot_image, true);
+    save_animate(plot_image, batch_steps, true);
     timers.stop("QPU gravity");
   }
 }

@@ -119,7 +119,10 @@ done
 # Get list of example makefiles
 #
 MAKEFILES=$(find Examples -name 'makefile') # | tr '\n' ' ')
-#echo "Makefiles: $MAKEFILES"
+MAKEFILES+="
+$(find Tools -name 'makefile')"
+
+echo "Makefiles: $MAKEFILES"
 
 #
 # Translate string to array.
