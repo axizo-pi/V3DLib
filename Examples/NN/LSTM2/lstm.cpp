@@ -4,342 +4,13 @@
  * Source: https://github.com/anudeepadi/lstmcpp
  */
 #include "lstm.h"
-#include "debug.h"
-#include "basics.h"
-#include <vector>
+#include "matrix.h"
 #include <cmath>
-#include <random>
 #include <iostream>
 #include <algorithm>
 #include <tuple>
 
 using namespace std;
-
-namespace {
-
-// Random number generator for weight initialization
-random_device rd;
-mt19937 gen(rd());
-normal_distribution<double> dist(0.0, 0.1);
-
-
-/**
- * @brief Vector concatenation
- */
-vector<double> concat(const vector<double>& a, const vector<double>& b) {
-  vector<double> result = a;
-  result.insert(result.end(), b.begin(), b.end());
-  return result;
-}
-
-
-// Matrix-vector multiplication
-vector<double> matmul(const vector<vector<double>>& m, const vector<double>& v) {
-    vector<double> result(m.size(), 0.0);
-    for (size_t i = 0; i < m.size(); i++) {
-        for (size_t j = 0; j < v.size(); j++) {
-            result[i] += m[i][j] * v[j];
-        }
-    }
-    return result;
-}
-
-
-// Helper functions
-double sigmoid(double x) {
-    return 1.0 / (1.0 + exp(-x));
-}
-
-
-vector<double> sigmoid(const vector<double>& v) {
-  vector<double> result(v.size());
-  for (size_t i = 0; i < v.size(); i++) {
-    result[i] = sigmoid(v[i]);
-  }
-  return result;
-}
-
-/*
-double dtanh(double y) {
-    return 1.0 - y * y;
-}
-
-
-double tanh_custom(double x) {
-    return tanh(x);
-}
-*/
-
-vector<double> tanh_custom(const vector<double>& v) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = tanh(v[i]);
-    }
-    return result;
-}
-
-/*
-double dsigmoid(double y) {
-    return y * (1.0 - y);
-}
-*/
-
-vector<double> dsigmoid(const vector<double>& v) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = v[i] * (1.0 - v[i]);
-    }
-    return result;
-}
-
-
-vector<double> dtanh(const vector<double>& v) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = 1.0 - v[i] * v[i];
-    }
-    return result;
-}
-
-
-// Gradient clipping as mentioned in the blog
-double clip(double value, double min_value, double max_value) {
-    return max(min_value, min(value, max_value));
-}
-
-
-vector<double> clip(const vector<double>& v, double min_value, double max_value) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = clip(v[i], min_value, max_value);
-    }
-    return result;
-}
-
-} // anon namespace
-
-
-class vec : private std::vector<double> {
-public:
-  using Parent = std::vector<double>;
-
-  vec() : Parent() {}
-  explicit vec(int in_size, double init) : Parent(in_size, init) {}
-  vec(Parent const &v) : Parent(v) {}
-
-  vec &operator=(Parent const &v) { ((Parent &) *this) = v; return *this; }
-	Parent const &v() const { return (Parent const &) *this; }
-	Parent &v() { return (Parent &) *this; }
-
-	double &operator[](int index) { return ((Parent &) *this)[index]; }
-	double operator[](int index) const { return ((Parent &) *this)[index]; }
-	vec operator=(vec const &v);
-	vec &operator+=(vec const &v);
-	vec operator+(vec const &v) const;
-  vec sigmoid() const;
-	vec dsigmoid() const;
-	vec tanh_custom() const;
-	vec dtanh() const;
-	vec mult(vec const &v) const;
-	void clip(double min_value, double max_value);
-
-  void concat(Parent const &b);
-  void concat(vec const &b);
-  std::string dump();
-};
-
-
-/**
- * @brief Per-element multiplication of vectors
- */
-vec vec::mult(vec const &v) const {
-	assert(size() == v.size());
-	vec ret((int) size(), 0.0);
-
-  for (int i = 0; i < (int) size(); i++) {
-    ret[i] = (*this)[i] * v[i];
-  }
-
-  return ret;
-}
-
-
-vec vec::tanh_custom() const {
-	vec ret = ::tanh_custom(v());
-  return ret;
-}
-
-
-vec vec::dtanh() const {
-	vec ret = ::dtanh(v());
-  return ret;
-}
-
-
-vec vec::sigmoid() const {
-  vec ret = ::sigmoid(v());
-	return ret;
-}
-
-
-vec vec::dsigmoid() const {
-  vec ret = ::dsigmoid(v());
-	return ret;
-}
-
-
-vec &vec::operator+=(vec const &v) {
-	assert(size() == v.size());
-
-	for (int i = 0; i < (int) size(); i++) {
-		(*this)[i] += v[i];
-	}
-
-	return *this;
-}
-
-
-vec vec::operator+(vec const &v) const {
-	assert(size() == v.size());
-	vec ret((int) size(), 0.0);
-
-	for (int i = 0; i < (int) size(); i++) {
-		ret[i] = (*this)[i] + v[i];
-	}
-
-	return ret;
-}
-
-
-void vec::clip(double min_value, double max_value) {
-	v() = ::clip(v(), min_value, max_value);
-}
-
-
-vec vec::operator=(vec const &v) {
-	resize(v.size());
-
-	for (int i = 0; i < (int) size(); i++) {
-		(*this)[i] += v[i];
-	}
-
-	return *this;
-}
-
-
-void vec::concat(const vector<double>& b) {
-  v() = ::concat(v(), b);
-}
-
-
-void vec::concat(vec const & b) {
-  v() = ::concat(v(), b.v());
-}
-
-
-std::string vec::dump() {
-  assert(!empty());
-  std::string ret;
-  ret << "{ ";
-
-  for (auto const &e: *this) {
-    ret << e << ", ";
-  }
-  ret << "}";
-
-  return ret;
-}
-
-
-class matrix : private vector<vector<double>> {
-public:
-  using Parent = vector<vector<double>>;
-
-  matrix() : Parent() {}
-  matrix(int in_rows, int in_columns) : Parent(in_rows, vector<double>(in_columns)) {}
-
-	int rows() const { return (int) Parent::size(); }
-	int cols() const;
-	double get(int row, int col) const;
-
-  vec mul(vec const &v) const;
-	void update_weights(double learning_rate, vec const &df_t, vec const &x_h);
-
-  void init_random();
-  std::string dump_dim() const;
-	std::string dump() const;
-};
-
-
-double matrix::get(int row, int col) const {
-  Parent &p = (Parent &) *this;
-	return p[row][col];
-}
-
-
-void matrix::update_weights(double learning_rate, vec const &df_t, vec const &x_h) {
-  Parent &p = (Parent &) *this;
-
-  for (int i = 0; i < rows(); i++) {
-    for (int j = 0; j < cols(); j++) {
-      p[i][j] -= learning_rate * df_t[i] * x_h[j];
-    }
-  }
-}
-
-
-int matrix::cols() const {
-  Parent const &p = (Parent const &) *this;
-	return (int) p[0].size();
-}
-
-
-std::string matrix::dump_dim() const {
-  assert(!empty());
-  std::string ret;
-  ret << "rows: " << rows() << ", cols: " << cols();
-  return ret;
-}
-
-
-std::string matrix::dump() const {
-	Parent &p = (Parent &) *this;
-
-	std::string ret;
-
-  for (int i = 0; i < rows(); i++) {
-    for (int j = 0; j < cols(); j++) {
-      ret << p[i][j] << ", ";
-    }
-
-		ret << "\n";
-  }
-
-	return ret;
-}
-
-
-/**
- * @brief Initialize with random values
- */
-void matrix::init_random() {
-	Parent &p = (Parent &) *this;
-
-  for (int i = 0; i < rows(); i++) {
-    for (int j = 0; j < cols(); j++) {
-      p[i][j] = dist(gen);
-    }
-  }
-}
-
-
-vec matrix::mul(vec const &v) const {
-	Parent &p = (Parent &) *this;
-
-	vec ret = ::matmul(p, v.v());
-	return ret;
-}
-
 
 // Structure for data samples as mentioned in the blog
 struct DataSample {
@@ -408,10 +79,12 @@ private:
 public:
   LSTMCell(int input_size, int hidden_size);
 
-    pair<vector<double>, vector<double>> forward(
-		  const vector<double>& x, 
-      const vector<double>& h_prev, 
-      vec const & c_prev);
+  pair<vector<double>, vector<double>> forward(
+	  //	  vec const &x, 
+    const vector<double>& x, 
+    const vector<double>& h_prev, 
+    vec const & c_prev
+  );
     
     
     // Backward pass implementation based on the blog description
@@ -544,7 +217,8 @@ LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hi
  * @brief Forward pass implementation as described in the blog
  */
 pair<vector<double>, vector<double>> LSTMCell::forward(
-	const vector<double>& x, 
+	//vec const &x, // First thing that failed during vec/matrix conversion 
+  const vector<double>& x, 
   const vector<double>& h_prev, 
   vec const & c_prev)
 {
@@ -555,6 +229,8 @@ pair<vector<double>, vector<double>> LSTMCell::forward(
         
   // Concatenate input and previous hidden state
   vec x_h = concat(x, h_prev);
+  //vec x_h = x;
+  //x_h.concat(h_prev);
         
   // Forget gate
   f_t = (Wf.mul(x_h) + bf).sigmoid().v();
