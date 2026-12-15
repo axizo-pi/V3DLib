@@ -16,7 +16,7 @@ normal_distribution<double> dist(0.0, 0.1);
 /**
  * @brief Matrix-vector multiplication
  */
-vector<double> matmul(const vector<vector<double>>& m, const vector<double>& v) {
+MAYBE_UNUSED vector<double> matmul(const vector<vector<double>>& m, const vector<double>& v) {
     vector<double> result(m.size(), 0.0);
     for (size_t i = 0; i < m.size(); i++) {
         for (size_t j = 0; j < v.size(); j++) {
@@ -103,26 +103,26 @@ vector<double> concat(const vector<double>& a, const vector<double>& b) {
 
 vec concat_vec(const vec &a, const vec &b) {
   vec result(a.size() + b.size(), 0.0);
-	int i = 0;
+  int i = 0;
 
-	for (int j = 0; j < (int) a.size(); ++j ) {
-		result[i++] = a[j];
-	}
+  for (int j = 0; j < (int) a.size(); ++j ) {
+    result[i++] = a[j];
+  }
 
-	for (int j = 0; j < (int) b.size(); ++j ) {
-		result[i++] = b[j];
-	}
+  for (int j = 0; j < (int) b.size(); ++j ) {
+    result[i++] = b[j];
+  }
 
   return result;
-}	
+}  
 
 
 /**
  * @brief Per-element multiplication of vectors
  */
 vec vec::mult(vec const &v) const {
-	assert(size() == v.size());
-	vec ret((int) size(), 0.0);
+  assert(size() == v.size());
+  vec ret((int) size(), 0.0);
 
   for (int i = 0; i < (int) size(); i++) {
     ret[i] = (*this)[i] * v[i];
@@ -133,65 +133,65 @@ vec vec::mult(vec const &v) const {
 
 
 vec vec::tanh_custom() const {
-	vec ret = ::tanh_custom(v());
+  vec ret = ::tanh_custom(v());
   return ret;
 }
 
 
 vec vec::dtanh() const {
-	vec ret = ::dtanh(v());
+  vec ret = ::dtanh(v());
   return ret;
 }
 
 
 vec vec::sigmoid() const {
   vec ret = ::sigmoid(v());
-	return ret;
+  return ret;
 }
 
 
 vec vec::dsigmoid() const {
   vec ret = ::dsigmoid(v());
-	return ret;
+  return ret;
 }
 
 
 vec &vec::operator+=(vec const &v) {
-	assert(size() == v.size());
+  assert(size() == v.size());
 
-	for (int i = 0; i < (int) size(); i++) {
-		(*this)[i] += v[i];
-	}
+  for (int i = 0; i < (int) size(); i++) {
+    (*this)[i] += v[i];
+  }
 
-	return *this;
+  return *this;
 }
 
 
 vec vec::operator+(vec const &v) const {
-	assert(size() == v.size());
-	vec ret((int) size(), 0.0);
+  assert(size() == v.size());
+  vec ret((int) size(), 0.0);
 
-	for (int i = 0; i < (int) size(); i++) {
-		ret[i] = (*this)[i] + v[i];
-	}
+  for (int i = 0; i < (int) size(); i++) {
+    ret[i] = (*this)[i] + v[i];
+  }
 
-	return ret;
+  return ret;
 }
 
 
 void vec::clip(double min_value, double max_value) {
-	v() = ::clip(v(), min_value, max_value);
+  v() = ::clip(v(), min_value, max_value);
 }
 
 
 vec vec::operator=(vec const &v) {
-	resize(v.size());
+  resize(v.size());
 
-	for (int i = 0; i < (int) size(); i++) {
-		(*this)[i] += v[i];
-	}
+  for (int i = 0; i < (int) size(); i++) {
+    (*this)[i] += v[i];
+  }
 
-	return *this;
+  return *this;
 }
 
 
@@ -216,7 +216,7 @@ std::string vec::dump() const {
 
 double matrix::get(int row, int col) const {
   Parent &p = (Parent &) *this;
-	return p[row][col];
+  return p[row][col];
 }
 
 
@@ -233,7 +233,7 @@ void matrix::update_weights(double learning_rate, vec const &df_t, vec const &x_
 
 int matrix::cols() const {
   Parent const &p = (Parent const &) *this;
-	return (int) p[0].size();
+  return (int) p[0].size();
 }
 
 
@@ -246,19 +246,19 @@ std::string matrix::dump_dim() const {
 
 
 std::string matrix::dump() const {
-	Parent &p = (Parent &) *this;
+  Parent &p = (Parent &) *this;
 
-	std::string ret;
+  std::string ret;
 
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
       ret << p[i][j] << ", ";
     }
 
-		ret << "\n";
+    ret << "\n";
   }
 
-	return ret;
+  return ret;
 }
 
 
@@ -266,7 +266,7 @@ std::string matrix::dump() const {
  * @brief Initialize with random values
  */
 void matrix::init_random() {
-	Parent &p = (Parent &) *this;
+  Parent &p = (Parent &) *this;
 
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
@@ -276,9 +276,20 @@ void matrix::init_random() {
 }
 
 
+/**
+ * @brief Matrix-vector multiplication
+ */
 vec matrix::mul(vec const &v) const {
-	Parent &p = (Parent &) *this;
+  //Parent &p = (Parent &) *this;
+  //vec ret = ::matmul(p, v.v());
 
-	vec ret = ::matmul(p, v.v());
-	return ret;
+  vec ret(rows(), 0.0);
+
+  for (int i = 0; i < rows(); i++) {
+    for (int j = 0; j < v.size(); j++) {
+      ret[i] += get(i, j) * v[j];
+    }
+  }
+
+  return ret;
 }

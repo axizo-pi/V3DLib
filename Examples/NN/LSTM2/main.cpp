@@ -22,14 +22,14 @@ using namespace V3DLib;
  * ## Good runs
  *
  * - 20261215 pi5:  4.804397s - initial
- *            pi5:  7.260737s - interim
+ *            pi5:  9.435546s - post
  */
 int main(int argc, char **argv) {
-	Timer r("lstm");
-	r.start();
+  Timer r("lstm");
+  r.start();
   int ret = lstm_main();
-	r.stop();
+  r.stop();
 
   std::cout << "\n"  << Platform::pi_version() << ": " << r.dump() << std::endl;
-	return ret;
+  return ret;
 }
