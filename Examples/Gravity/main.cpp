@@ -9,9 +9,9 @@
  *   *  32 entities
  *   * `vc4` 1 (batch) step, `v3d` 2 steps (also cpu and emulators)
  * - Ordered model with equidistant asteroids in the orbital plane
- * - Interpreter (all defaults):
- *   * `vc4`:  (-nmax)
- *   * `vc7`: 915.837546s
+ * - Interpreter (all defaults, except otherwise specified):
+ *   * `vc4`: 4764.077766s (Oof! Using `-nmax`)
+ *   * `vc7`:  915.837546s
  *
  *   Output is good.
  *   Not bothering with emulator, takes too long (although I _should_ check output).
