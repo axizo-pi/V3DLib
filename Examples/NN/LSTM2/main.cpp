@@ -21,8 +21,8 @@ using namespace V3DLib;
 /**
  * ## Good runs
  *
- * - 20261215 pi5:  4.804397s
- *            pi5:  5.920596s
+ * - 20261215 pi5:  4.804397s - initial
+ *            pi5:  7.260737s - interim
  */
 int main(int argc, char **argv) {
 	Timer r("lstm");

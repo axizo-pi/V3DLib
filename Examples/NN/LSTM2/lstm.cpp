@@ -50,10 +50,68 @@ double sigmoid(double x) {
     return 1.0 / (1.0 + exp(-x));
 }
 
+
 vector<double> sigmoid(const vector<double>& v) {
+  vector<double> result(v.size());
+  for (size_t i = 0; i < v.size(); i++) {
+    result[i] = sigmoid(v[i]);
+  }
+  return result;
+}
+
+/*
+double dtanh(double y) {
+    return 1.0 - y * y;
+}
+
+
+double tanh_custom(double x) {
+    return tanh(x);
+}
+*/
+
+vector<double> tanh_custom(const vector<double>& v) {
     vector<double> result(v.size());
     for (size_t i = 0; i < v.size(); i++) {
-        result[i] = sigmoid(v[i]);
+        result[i] = tanh(v[i]);
+    }
+    return result;
+}
+
+/*
+double dsigmoid(double y) {
+    return y * (1.0 - y);
+}
+*/
+
+vector<double> dsigmoid(const vector<double>& v) {
+    vector<double> result(v.size());
+    for (size_t i = 0; i < v.size(); i++) {
+        result[i] = v[i] * (1.0 - v[i]);
+    }
+    return result;
+}
+
+
+vector<double> dtanh(const vector<double>& v) {
+    vector<double> result(v.size());
+    for (size_t i = 0; i < v.size(); i++) {
+        result[i] = 1.0 - v[i] * v[i];
+    }
+    return result;
+}
+
+
+// Gradient clipping as mentioned in the blog
+double clip(double value, double min_value, double max_value) {
+    return max(min_value, min(value, max_value));
+}
+
+
+vector<double> clip(const vector<double>& v, double min_value, double max_value) {
+    vector<double> result(v.size());
+    for (size_t i = 0; i < v.size(); i++) {
+        result[i] = clip(v[i], min_value, max_value);
     }
     return result;
 }
@@ -75,13 +133,47 @@ public:
 
 	double &operator[](int index) { return ((Parent &) *this)[index]; }
 	double operator[](int index) const { return ((Parent &) *this)[index]; }
-	vec &operator+(vec const &v);
+	vec operator=(vec const &v);
+	vec &operator+=(vec const &v);
+	vec operator+(vec const &v) const;
   vec sigmoid() const;
+	vec dsigmoid() const;
+	vec tanh_custom() const;
+	vec dtanh() const;
+	vec mult(vec const &v) const;
+	void clip(double min_value, double max_value);
 
   void concat(Parent const &b);
   void concat(vec const &b);
   std::string dump();
 };
+
+
+/**
+ * @brief Per-element multiplication of vectors
+ */
+vec vec::mult(vec const &v) const {
+	assert(size() == v.size());
+	vec ret((int) size(), 0.0);
+
+  for (int i = 0; i < (int) size(); i++) {
+    ret[i] = (*this)[i] * v[i];
+  }
+
+  return ret;
+}
+
+
+vec vec::tanh_custom() const {
+	vec ret = ::tanh_custom(v());
+  return ret;
+}
+
+
+vec vec::dtanh() const {
+	vec ret = ::dtanh(v());
+  return ret;
+}
 
 
 vec vec::sigmoid() const {
@@ -90,8 +182,42 @@ vec vec::sigmoid() const {
 }
 
 
-vec &vec::operator+(vec const &v) {
+vec vec::dsigmoid() const {
+  vec ret = ::dsigmoid(v());
+	return ret;
+}
+
+
+vec &vec::operator+=(vec const &v) {
 	assert(size() == v.size());
+
+	for (int i = 0; i < (int) size(); i++) {
+		(*this)[i] += v[i];
+	}
+
+	return *this;
+}
+
+
+vec vec::operator+(vec const &v) const {
+	assert(size() == v.size());
+	vec ret((int) size(), 0.0);
+
+	for (int i = 0; i < (int) size(); i++) {
+		ret[i] = (*this)[i] + v[i];
+	}
+
+	return ret;
+}
+
+
+void vec::clip(double min_value, double max_value) {
+	v() = ::clip(v(), min_value, max_value);
+}
+
+
+vec vec::operator=(vec const &v) {
+	resize(v.size());
 
 	for (int i = 0; i < (int) size(); i++) {
 		(*this)[i] += v[i];
@@ -221,43 +347,6 @@ struct DataSample {
     double target;
 };
 
-// Helper functions
-
-double tanh_custom(double x) {
-    return tanh(x);
-}
-
-vector<double> tanh_custom(const vector<double>& v) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = tanh(v[i]);
-    }
-    return result;
-}
-
-double dsigmoid(double y) {
-    return y * (1.0 - y);
-}
-
-vector<double> dsigmoid(const vector<double>& v) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = v[i] * (1.0 - v[i]);
-    }
-    return result;
-}
-
-double dtanh(double y) {
-    return 1.0 - y * y;
-}
-
-vector<double> dtanh(const vector<double>& v) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = 1.0 - v[i] * v[i];
-    }
-    return result;
-}
 
 // Vector operations
 vector<double> operator+(const vector<double>& a, const vector<double>& b) {
@@ -285,20 +374,9 @@ vector<double> operator*(double scalar, const vector<double>& v) {
 }
 
 
-// Gradient clipping as mentioned in the blog
-double clip(double value, double min_value, double max_value) {
-    return max(min_value, min(value, max_value));
-}
-
-vector<double> clip(const vector<double>& v, double min_value, double max_value) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = clip(v[i], min_value, max_value);
-    }
-    return result;
-}
-
-// LSTM Cell implementation as described in the blog
+/**
+ * @brief LSTM Cell implementation as described in the blog
+ */
 class LSTMCell {
 private:
     int input_size;
@@ -310,120 +388,55 @@ private:
     matrix Wi;      // Input gate weights
     vec    bi;      // Input gate bias
 
-    vector<vector<double>> Wc; // Cell state candidate weights
-    vector<double> bc;         // Cell state candidate bias
-    vector<vector<double>> Wo; // Output gate weights
-    vector<double> bo;         // Output gate bias
+    matrix Wc;      // Cell state candidate weights
+    vec    bc;      // Cell state candidate bias
+    matrix Wo;      // Output gate weights
+    vec    bo;      // Output gate bias
     
     // For backpropagation
-    vector<double> x_t;        // Input at time t
-    vec h_prev;                // Previous hidden state
-    vector<double> c_prev;     // Previous cell state
-    vector<double> f_t;        // Forget gate activation
-    vector<double> i_t;        // Input gate activation
-    vector<double> c_tilde;    // Cell state candidate
-    vector<double> c_t;        // Current cell state
-    vector<double> o_t;        // Output gate activation
-    vector<double> h_t;        // Current hidden state
-    
+    vec x_t;        // Input at time t
+    vec h_prev;     // Previous hidden state
+    vec c_prev;     // Previous cell state
+    vec f_t;        // Forget gate activation
+
+    vec i_t;        // Input gate activation
+    vec c_tilde;    // Cell state candidate
+    vec c_t;        // Current cell state
+    vec o_t;        // Output gate activation
+    vec h_t;        // Current hidden state
 
 public:
-    LSTMCell(int input_size, int hidden_size) : 
-        input_size(input_size), 
-        hidden_size(hidden_size)
-    {
-        
-        // Initialize weights with small random values as mentioned in the blog
-        // unused double scale = 0.1;
-        
-        Wf = matrix(hidden_size, input_size + hidden_size);
-        bf = vec(hidden_size, 0.0);
-        Wi = matrix(hidden_size, input_size + hidden_size);
-        cout << "Dim Wi: " << Wi.dump_dim() << endl;
+  LSTMCell(int input_size, int hidden_size);
 
-        bi = vec(hidden_size, 0.0);
-        cout << "bi: " << bi.dump() << endl;
-        
-        Wc = vector<vector<double>>(hidden_size, vector<double>(input_size + hidden_size));
-        bc = vector<double>(hidden_size, 0.0);
-        
-        Wo = vector<vector<double>>(hidden_size, vector<double>(input_size + hidden_size));
-        bo = vector<double>(hidden_size, 0.0);
-
-				Wf.init_random();
-				//cout << "Wi pre: " << Wi.dump() << endl;
-				Wi.init_random();
-				//cout << "Wi post: " << Wi.dump() << endl;
-        
-        // Initialize with random values
-        for (int i = 0; i < hidden_size; i++) {
-            for (int j = 0; j < input_size + hidden_size; j++) {
-                Wc[i][j] = dist(gen);
-                Wo[i][j] = dist(gen);
-            }
-            // Initialize biases for the forget gate to 1.0 (common practice)
-            bf[i] = 1.0;
-        }
-
-    }
+    pair<vector<double>, vector<double>> forward(
+		  const vector<double>& x, 
+      const vector<double>& h_prev, 
+      vec const & c_prev);
     
-    // Forward pass implementation as described in the blog
-    pair<vector<double>, vector<double>> forward(const vector<double>& x, 
-                                                const vector<double>& h_prev, 
-                                                const vector<double>& c_prev) {
-        // Store for backpropagation
-        this->x_t = x;
-        this->h_prev = h_prev;
-        this->c_prev = c_prev;
-        
-        // Concatenate input and previous hidden state
-        vec x_h = concat(x, h_prev);
-        
-        // Forget gate
-        f_t = (Wf.mul(x_h) + bf).sigmoid().v();
-        
-        // Input gate
-        //i_t = sigmoid(matmul(Wi, x_h) + bi.v());
-        i_t = (Wi.mul(x_h) + bi).sigmoid().v();
-        
-        // Cell state candidate
-        c_tilde = tanh_custom(matmul(Wc, x_h.v()) + bc);
-        
-        // Cell state update
-        c_t = f_t * c_prev + i_t * c_tilde;
-        
-        // Output gate
-        o_t = sigmoid(matmul(Wo, x_h.v()) + bo);
-        
-        // Hidden state
-        h_t = o_t * tanh_custom(c_t);
-        
-        return {h_t, c_t};
-    }
     
     // Backward pass implementation based on the blog description
     tuple<vector<double>, vector<double>, vector<double>> backward(
-        const vector<double>& dh_next, 
-        const vector<double>& dc_next, 
+        vec const &dh_next, 
+        vec const &dc_next, 
         double learning_rate, 
         double clip_value = 5.0) {
         
         // Backpropagation through time (BPTT)
         
         // Gradient of the output gate
-        vector<double> do_t = dh_next * tanh_custom(c_t) * dsigmoid(o_t);
+        vec do_t = dh_next.mult(c_t.tanh_custom().mult(o_t.dsigmoid()));
         
         // Gradient of the cell state
-        vector<double> dc_t = dc_next + dh_next * o_t * dtanh(tanh_custom(c_t));
+        vec dc_t = dc_next + dh_next.mult(o_t.mult(c_t.tanh_custom().dtanh()));
         
         // Gradient of the input gate
-        vector<double> di_t = dc_t * c_tilde * dsigmoid(i_t);
+        vec di_t = dc_t.mult(c_tilde.mult(i_t.dsigmoid()));
         
         // Gradient of the cell state candidate
-        vector<double> dc_tilde = dc_t * i_t * dtanh(c_tilde);
+        vec dc_tilde = dc_t.mult(i_t).mult(c_tilde.dtanh());
         
         // Gradient of the forget gate
-        vector<double> df_t = dc_t * c_prev * dsigmoid(f_t);
+        vec df_t = dc_t.mult(c_prev).mult(f_t.dsigmoid()).v();
         
         // Concatenate x and h_prev for weight gradient computation
         vec x_h = x_t;
@@ -432,10 +445,10 @@ public:
 				//cout << "x_h post: " << x_h.dump() << endl;
         
         // Gradient clipping to prevent exploding gradients
-        do_t = clip(do_t, -clip_value, clip_value);
-        di_t = clip(di_t, -clip_value, clip_value);
-        dc_tilde = clip(dc_tilde, -clip_value, clip_value);
-        df_t = clip(df_t, -clip_value, clip_value);
+        do_t.clip(-clip_value, clip_value);
+        di_t.clip(-clip_value, clip_value);
+        dc_tilde.clip(-clip_value, clip_value);
+        df_t.clip(-clip_value, clip_value);
         
         // Update weights using gradients
         // This is a simple implementation of gradient descent
@@ -453,45 +466,122 @@ public:
         }
         
         // Update cell state candidate weights and biases
+				Wc.update_weights(learning_rate, dc_tilde, x_h);
         for (int i = 0; i < hidden_size; i++) {
+/*					
             for (int j = 0; j < input_size + hidden_size; j++) {
                 Wc[i][j] -= learning_rate * dc_tilde[i] * x_h[j];
             }
+*/						
             bc[i] -= learning_rate * dc_tilde[i];
         }
         
         // Update output gate weights and biases
+				Wo.update_weights(learning_rate, do_t, x_h);
         for (int i = 0; i < hidden_size; i++) {
-            for (int j = 0; j < input_size + hidden_size; j++) {
-                Wo[i][j] -= learning_rate * do_t[i] * x_h[j];
-            }
             bo[i] -= learning_rate * do_t[i];
         }
         
         // Compute gradients with respect to inputs for backpropagation to earlier layers
-        vector<double> dx_t(input_size, 0.0);
-        vector<double> dh_prev(hidden_size, 0.0);
-        vector<double> dc_prev = dc_t * f_t; // Gradient of previous cell state
+        vec dx_t(input_size, 0.0);
+        vec dh_prev(hidden_size, 0.0);
+        vec dc_prev = dc_t.mult(f_t); // Gradient of previous cell state
         
         // Gradient with respect to previous hidden state and input
         for (int i = 0; i < hidden_size; i++) {
             for (int j = 0; j < input_size; j++) {
                 dx_t[j] += Wf.get(i, j) * df_t[i] + Wi.get(i, j) * di_t[i] + 
-                           Wc[i][j] * dc_tilde[i] + Wo[i][j] * do_t[i];
+                           Wc.get(i, j) * dc_tilde[i] + Wo.get(i, j) * do_t[i];
             }
             for (int j = 0; j < hidden_size; j++) {
                 dh_prev[j] += Wf.get(i, j + input_size) * df_t[i] + 
                              Wi.get(i, j + input_size) * di_t[i] + 
-                             Wc[i][j + input_size] * dc_tilde[i] + 
-                             Wo[i][j + input_size] * do_t[i];
+                             Wc.get(i, j + input_size) * dc_tilde[i] + 
+                             Wo.get(i, j + input_size) * do_t[i];
             }
         }
         
-        return {dx_t, dh_prev, dc_prev};
+        return {dx_t.v(), dh_prev.v(), dc_prev.v()};
     }
 };
 
-// The LSTM Network class
+
+LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hidden_size(hidden_size) {
+        
+  // Initialize weights with small random values as mentioned in the blog
+  // unused double scale = 0.1;
+        
+  Wf = matrix(hidden_size, input_size + hidden_size);
+  bf = vec(hidden_size, 0.0);
+  Wi = matrix(hidden_size, input_size + hidden_size);
+  //cout << "Dim Wi: " << Wi.dump_dim() << endl;
+
+  bi = vec(hidden_size, 0.0);
+  //cout << "bi: " << bi.dump() << endl;
+        
+  Wc = matrix(hidden_size, input_size + hidden_size);
+  bc = vec(hidden_size, 0.0);
+        
+  Wo = matrix(hidden_size, input_size + hidden_size);
+  bo = vec(hidden_size, 0.0);
+
+	Wf.init_random();
+	Wi.init_random();
+	Wc.init_random();
+	//cout << "Wo pre: " << Wo.dump() << endl;
+	Wo.init_random();
+	//cout << "Wo post: " << Wo.dump() << endl;
+        
+  // Initialize with random values
+  for (int i = 0; i < hidden_size; i++) {
+    // Initialize biases for the forget gate to 1.0 (common practice)
+    bf[i] = 1.0;
+  }
+}
+
+
+/**
+ * @brief Forward pass implementation as described in the blog
+ */
+pair<vector<double>, vector<double>> LSTMCell::forward(
+	const vector<double>& x, 
+  const vector<double>& h_prev, 
+  vec const & c_prev)
+{
+  // Store for backpropagation
+  this->x_t = x;
+  this->h_prev = h_prev;
+  this->c_prev = c_prev;
+        
+  // Concatenate input and previous hidden state
+  vec x_h = concat(x, h_prev);
+        
+  // Forget gate
+  f_t = (Wf.mul(x_h) + bf).sigmoid().v();
+        
+  // Input gate
+  i_t = (Wi.mul(x_h) + bi).sigmoid().v();
+        
+  // Cell state candidate
+  c_tilde = (Wc.mul(x_h) + bc).tanh_custom().v();
+        
+  // Cell state update
+  //c_t = f_t * c_prev + i_t.v() * c_tilde;
+  c_t = (f_t.mult(c_prev) + i_t.mult(c_tilde)).v();
+        
+  // Output gate
+  o_t = (Wo.mul(x_h) + bo).sigmoid().v();
+        
+  // Hidden state
+  h_t = o_t.mult(c_t.tanh_custom()).v();
+        
+  return {h_t.v(), c_t.v()};
+}
+
+
+/**
+ * @brief The LSTM Network class
+ */
 class LSTMNetwork {
 private:
     int input_size;
@@ -500,15 +590,15 @@ private:
     LSTMCell lstm_cell;
     
     // Output layer weights and biases
-    vector<vector<double>> Wy;
-    vector<double> by;
+    matrix Wy;
+    vec by;
     
     // Learning parameters
     double learning_rate;
     int epochs;
     
     // For backpropagation
-    vector<double> y_pred;
+    vec y_pred;
 
 public:
     LSTMNetwork(int input_size, int hidden_size, int output_size, 
@@ -521,18 +611,10 @@ public:
         epochs(epochs) {
         
         // Initialize output layer
-        random_device rd;
-        mt19937 gen(rd());
-        normal_distribution<double> dist(0.0, 0.1);
-        
-        Wy = vector<vector<double>>(output_size, vector<double>(hidden_size));
-        by = vector<double>(output_size, 0.0);
-        
-        for (int i = 0; i < output_size; i++) {
-            for (int j = 0; j < hidden_size; j++) {
-                Wy[i][j] = dist(gen);
-            }
-        }
+        Wy = matrix(output_size, hidden_size);
+        by = vec(output_size, 0.0);
+
+				Wy.init_random();				
     }
     
     double train(const vector<DataSample>& training_data) {
@@ -553,21 +635,21 @@ public:
             
             for (const auto& sample : training_data) {
                 // Initialize hidden state and cell state
-                vector<double> h(hidden_size, 0.0);
-                vector<double> c(hidden_size, 0.0);
+                vec h(hidden_size, 0.0);
+                vec c(hidden_size, 0.0);
                 
                 // Forward pass through the LSTM cell
-                tie(h, c) = lstm_cell.forward(sample.features.v(), h, c);
+                tie(h, c) = lstm_cell.forward(sample.features.v(), h.v(), c.v());
                 
                 // Output layer
-                y_pred = matmul(Wy, h);
+                y_pred = Wy.mul(h).v();
                 for (int i = 0; i < output_size; i++) {
                     y_pred[i] += by[i];
                 }
                 
                 // Compute loss (Mean squared error for simplicity)
                 double loss = 0.0;
-                vector<double> dy(output_size, 0.0);
+                vec dy(output_size, 0.0);
                 for (int i = 0; i < output_size; i++) {
                     double error = y_pred[i] - sample.target;
                     loss += error * error;
@@ -579,17 +661,18 @@ public:
                 // Backpropagation
                 
                 // Output layer gradients
-                vector<double> dh(hidden_size, 0.0);
+                Wy.update_weights(learning_rate, dy, h);
+                vec dh(hidden_size, 0.0);
                 for (int i = 0; i < output_size; i++) {
                     for (int j = 0; j < hidden_size; j++) {
-                        Wy[i][j] -= learning_rate * dy[i] * h[j];
-                        dh[j] += Wy[i][j] * dy[i];
+                        //Wy[i][j] -= learning_rate * dy[i] * h[j];
+                        dh[j] += Wy.get(i, j) * dy[i];
                     }
                     by[i] -= learning_rate * dy[i];
                 }
                 
                 // LSTM cell backpropagation
-                vector<double> dc(hidden_size, 0.0);
+                vec dc(hidden_size, 0.0);
                 lstm_cell.backward(dh, dc, learning_rate);
             }
             
@@ -605,25 +688,30 @@ public:
         
         return total_loss;
     }
-    
-    double predict(const vector<double>& features) {
-        // Initialize hidden state and cell state
-        vector<double> h(hidden_size, 0.0);
-        vector<double> c(hidden_size, 0.0);
-        
-        // Forward pass
-        tie(h, c) = lstm_cell.forward(features, h, c);
-        
-        // Output layer
-        vector<double> output = matmul(Wy, h);
-        for (int i = 0; i < output_size; i++) {
-            output[i] += by[i];
-        }
-        
-        // For simplicity, return the first output (assuming single output)
-        return output[0];
-    }
+
+
+  double predict(const vector<double>& features);
 };
+
+
+double LSTMNetwork::predict(const vector<double>& features) {
+  // Initialize hidden state and cell state
+  vec h(hidden_size, 0.0);
+  vec c(hidden_size, 0.0);
+        
+  // Forward pass
+  tie(h, c) = lstm_cell.forward(features, h.v(), c.v());
+        
+  // Output layer
+  vec output = Wy.mul(h);
+  for (int i = 0; i < output_size; i++) {
+    output[i] += by[i];
+  }
+        
+  // For simplicity, return the first output (assuming single output)
+  return output[0];
+}
+
 
 // Main function to demonstrate the LSTM network
 int lstm_main() {
