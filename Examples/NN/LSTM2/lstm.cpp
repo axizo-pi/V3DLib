@@ -5,6 +5,7 @@
  */
 #include "lstm.h"
 #include "matrix.h"
+#include "debug.h"
 #include <cmath>
 #include <iostream>
 #include <algorithm>
@@ -17,32 +18,6 @@ struct DataSample {
     vec features;
     double target;
 };
-
-
-// Vector operations
-vector<double> operator+(const vector<double>& a, const vector<double>& b) {
-    vector<double> result(a.size());
-    for (size_t i = 0; i < a.size(); i++) {
-        result[i] = a[i] + b[i];
-    }
-    return result;
-}
-
-vector<double> operator*(const vector<double>& a, const vector<double>& b) {
-    vector<double> result(a.size());
-    for (size_t i = 0; i < a.size(); i++) {
-        result[i] = a[i] * b[i];
-    }
-    return result;
-}
-
-vector<double> operator*(double scalar, const vector<double>& v) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = scalar * v[i];
-    }
-    return result;
-}
 
 
 /**
@@ -79,16 +54,11 @@ private:
 public:
   LSTMCell(int input_size, int hidden_size);
 
-  pair<vector<double>, vector<double>> forward(
-	  //	  vec const &x, 
-    const vector<double>& x, 
-    const vector<double>& h_prev, 
-    vec const & c_prev
-  );
+  pair<vec, vec> forward(vec const &x, vec const &h_prev, vec const &c_prev);
     
     
     // Backward pass implementation based on the blog description
-    tuple<vector<double>, vector<double>, vector<double>> backward(
+    tuple<vec, vec, vec> backward(
         vec const &dh_next, 
         vec const &dc_next, 
         double learning_rate, 
@@ -174,7 +144,7 @@ public:
             }
         }
         
-        return {dx_t.v(), dh_prev.v(), dc_prev.v()};
+        return {dx_t, dh_prev, dc_prev};
     }
 };
 
@@ -216,22 +186,24 @@ LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hi
 /**
  * @brief Forward pass implementation as described in the blog
  */
-pair<vector<double>, vector<double>> LSTMCell::forward(
-	//vec const &x, // First thing that failed during vec/matrix conversion 
-  const vector<double>& x, 
-  const vector<double>& h_prev, 
-  vec const & c_prev)
-{
+pair<vec, vec> LSTMCell::forward(vec const &in_x, vec const &h_prev, vec const &c_prev) {
+
   // Store for backpropagation
-  this->x_t = x;
+  //this->x_t = in_x;   // This fails! passed value incorrect (???)
+  this->x_t = in_x.v();
   this->h_prev = h_prev;
   this->c_prev = c_prev;
+
+/*
+	assert(in_x.size() == 1);
+	cout << "v: " << in_x.dump() << endl;
+	assert(x_t.size() == 1);
+	cout << "x_t: " << x_t.dump() << endl;
+*/	
         
   // Concatenate input and previous hidden state
-  vec x_h = concat(x, h_prev);
-  //vec x_h = x;
-  //x_h.concat(h_prev);
-        
+  vec x_h = concat_vec(in_x, h_prev);
+
   // Forget gate
   f_t = (Wf.mul(x_h) + bf).sigmoid().v();
         
@@ -251,7 +223,7 @@ pair<vector<double>, vector<double>> LSTMCell::forward(
   // Hidden state
   h_t = o_t.mult(c_t.tanh_custom()).v();
         
-  return {h_t.v(), c_t.v()};
+  return {h_t, c_t};
 }
 
 
@@ -315,14 +287,14 @@ public:
                 vec c(hidden_size, 0.0);
                 
                 // Forward pass through the LSTM cell
-                tie(h, c) = lstm_cell.forward(sample.features.v(), h.v(), c.v());
+                tie(h, c) = lstm_cell.forward(sample.features, h, c);
+                //cout << "h: " << h.dump() << endl;
                 
                 // Output layer
-                y_pred = Wy.mul(h).v();
-                for (int i = 0; i < output_size; i++) {
-                    y_pred[i] += by[i];
-                }
-                
+                y_pred = Wy.mul(h).v();  // conversion fails, why?
+								assert(y_pred.size() == output_size);
+                y_pred += by;
+
                 // Compute loss (Mean squared error for simplicity)
                 double loss = 0.0;
                 vec dy(output_size, 0.0);
@@ -366,17 +338,17 @@ public:
     }
 
 
-  double predict(const vector<double>& features);
+  double predict(const vec & features);
 };
 
 
-double LSTMNetwork::predict(const vector<double>& features) {
+double LSTMNetwork::predict(const vec & features) {
   // Initialize hidden state and cell state
   vec h(hidden_size, 0.0);
   vec c(hidden_size, 0.0);
         
   // Forward pass
-  tie(h, c) = lstm_cell.forward(features, h.v(), c.v());
+  tie(h, c) = lstm_cell.forward(features, h, c);
         
   // Output layer
   vec output = Wy.mul(h);
@@ -419,7 +391,8 @@ int lstm_main() {
     for (int i = 0; i < 10; i++) {
         double x = i * 0.1;
         double actual = sin(x);
-        double predicted = lstm.predict({x});
+				vec x2({x});
+        double predicted = lstm.predict(x2);
         cout << "Input: " << x << ", Actual: " << actual
              << ", Predicted: " << predicted << endl;
     }

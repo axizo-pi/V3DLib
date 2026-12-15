@@ -8,12 +8,14 @@ public:
   using Parent = std::vector<double>;
 
   vec() : Parent() {}
+  vec(vec const &v) = default;
   explicit vec(int in_size, double init) : Parent(in_size, init) {}
   vec(Parent const &v) : Parent(v) {}
 
   vec &operator=(Parent const &v) { ((Parent &) *this) = v; return *this; }
 	Parent const &v() const { return (Parent const &) *this; }
 	Parent &v() { return (Parent &) *this; }
+	int size() const { return (int) Parent::size(); }
 
 	double &operator[](int index) { return ((Parent &) *this)[index]; }
 	double operator[](int index) const { return ((Parent &) *this)[index]; }
@@ -28,7 +30,7 @@ public:
 	void clip(double min_value, double max_value);
 
   void concat(vec const &b);
-  std::string dump();
+  std::string dump() const;
 };
 
 
@@ -53,5 +55,6 @@ public:
 
 
 std::vector<double> concat(const std::vector<double>& a, const std::vector<double>& b);
+vec concat_vec(const vec &a, const vec &b);
 
 #endif   // _NN_LSTM2_MATRIX_H_

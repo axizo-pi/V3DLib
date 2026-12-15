@@ -13,7 +13,9 @@ mt19937 gen(rd());
 normal_distribution<double> dist(0.0, 0.1);
 
 
-// Matrix-vector multiplication
+/**
+ * @brief Matrix-vector multiplication
+ */
 vector<double> matmul(const vector<vector<double>>& m, const vector<double>& v) {
     vector<double> result(m.size(), 0.0);
     for (size_t i = 0; i < m.size(); i++) {
@@ -25,7 +27,10 @@ vector<double> matmul(const vector<vector<double>>& m, const vector<double>& v) 
 }
 
 
+//
 // Helper functions
+//
+
 double sigmoid(double x) {
     return 1.0 / (1.0 + exp(-x));
 }
@@ -39,16 +44,6 @@ vector<double> sigmoid(const vector<double>& v) {
   return result;
 }
 
-/*
-double dtanh(double y) {
-    return 1.0 - y * y;
-}
-
-
-double tanh_custom(double x) {
-    return tanh(x);
-}
-*/
 
 vector<double> tanh_custom(const vector<double>& v) {
     vector<double> result(v.size());
@@ -58,11 +53,6 @@ vector<double> tanh_custom(const vector<double>& v) {
     return result;
 }
 
-/*
-double dsigmoid(double y) {
-    return y * (1.0 - y);
-}
-*/
 
 vector<double> dsigmoid(const vector<double>& v) {
     vector<double> result(v.size());
@@ -109,6 +99,22 @@ vector<double> concat(const vector<double>& a, const vector<double>& b) {
   result.insert(result.end(), b.begin(), b.end());
   return result;
 }
+
+
+vec concat_vec(const vec &a, const vec &b) {
+  vec result(a.size() + b.size(), 0.0);
+	int i = 0;
+
+	for (int j = 0; j < (int) a.size(); ++j ) {
+		result[i++] = a[j];
+	}
+
+	for (int j = 0; j < (int) b.size(); ++j ) {
+		result[i++] = b[j];
+	}
+
+  return result;
+}	
 
 
 /**
@@ -194,7 +200,7 @@ void vec::concat(vec const & b) {
 }
 
 
-std::string vec::dump() {
+std::string vec::dump() const {
   assert(!empty());
   std::string ret;
   ret << "{ ";
