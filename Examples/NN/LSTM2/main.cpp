@@ -23,6 +23,8 @@ using namespace V3DLib;
  *
  * - 20261215 pi5:  4.804397s - initial
  *            pi5:  9.435546s - post
+ *   20261216 pi5: 11.163556s
+ *            pi5: 10.197845s
  */
 int main(int argc, char **argv) {
   Timer r("lstm");

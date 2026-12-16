@@ -72,27 +72,27 @@ vector<double> dtanh(const vector<double>& v) {
 }
 
 
-// Gradient clipping as mentioned in the blog
+/**
+ * @brief Gradient clipping
+ */
 double clip(double value, double min_value, double max_value) {
-    return max(min_value, min(value, max_value));
+  return max(min_value, min(value, max_value));
 }
 
 
 vector<double> clip(const vector<double>& v, double min_value, double max_value) {
-    vector<double> result(v.size());
-    for (size_t i = 0; i < v.size(); i++) {
-        result[i] = clip(v[i], min_value, max_value);
-    }
-    return result;
-}
+  vector<double> result(v.size());
 
-} // anon namespace
+  for (size_t i = 0; i < v.size(); i++) {
+    result[i] = clip(v[i], min_value, max_value);
+  }
+
+  return result;
+}
 
 
 /**
  * @brief Vector concatenation
- *
- * TODO: Remove the need for this
  */
 vector<double> concat(const vector<double>& a, const vector<double>& b) {
   vector<double> result = a;
@@ -100,21 +100,7 @@ vector<double> concat(const vector<double>& a, const vector<double>& b) {
   return result;
 }
 
-
-vec concat_vec(const vec &a, const vec &b) {
-  vec result(a.size() + b.size(), 0.0);
-  int i = 0;
-
-  for (int j = 0; j < (int) a.size(); ++j ) {
-    result[i++] = a[j];
-  }
-
-  for (int j = 0; j < (int) b.size(); ++j ) {
-    result[i++] = b[j];
-  }
-
-  return result;
-}  
+} // anon namespace
 
 
 /**
@@ -125,7 +111,7 @@ vec vec::mult(vec const &v) const {
   vec ret((int) size(), 0.0);
 
   for (int i = 0; i < (int) size(); i++) {
-    ret[i] = (*this)[i] * v[i];
+    ret[i] = m_buffer[i] * v[i];
   }
 
   return ret;
@@ -133,25 +119,25 @@ vec vec::mult(vec const &v) const {
 
 
 vec vec::tanh_custom() const {
-  vec ret = ::tanh_custom(v());
+  vec ret = ::tanh_custom(m_buffer);
   return ret;
 }
 
 
 vec vec::dtanh() const {
-  vec ret = ::dtanh(v());
+  vec ret = ::dtanh(m_buffer);
   return ret;
 }
 
 
 vec vec::sigmoid() const {
-  vec ret = ::sigmoid(v());
+  vec ret = ::sigmoid(m_buffer);
   return ret;
 }
 
 
 vec vec::dsigmoid() const {
-  vec ret = ::dsigmoid(v());
+  vec ret = ::dsigmoid(m_buffer);
   return ret;
 }
 
@@ -160,7 +146,7 @@ vec &vec::operator+=(vec const &v) {
   assert(size() == v.size());
 
   for (int i = 0; i < (int) size(); i++) {
-    (*this)[i] += v[i];
+    m_buffer[i] += v[i];
   }
 
   return *this;
@@ -168,11 +154,35 @@ vec &vec::operator+=(vec const &v) {
 
 
 vec vec::operator+(vec const &v) const {
+  vec ret(*this);
+  ret += v;
+  return ret;
+}
+
+
+vec &vec::operator-=(vec const &v) {
   assert(size() == v.size());
-  vec ret((int) size(), 0.0);
 
   for (int i = 0; i < (int) size(); i++) {
-    ret[i] = (*this)[i] + v[i];
+    m_buffer[i] -= v[i];
+  }
+
+  return *this;
+}
+
+
+vec vec::operator-(vec const &v) const {
+  vec ret(*this);
+  ret -= v;
+  return ret;
+}
+
+
+vec vec::operator*(double val) const {
+  vec ret(*this);
+
+  for (int i = 0; i < (int) size(); i++) {
+    ret[i] *= val;
   }
 
   return ret;
@@ -180,32 +190,21 @@ vec vec::operator+(vec const &v) const {
 
 
 void vec::clip(double min_value, double max_value) {
-  v() = ::clip(v(), min_value, max_value);
+  m_buffer = ::clip(m_buffer, min_value, max_value);
 }
 
 
-vec vec::operator=(vec const &v) {
-  resize(v.size());
-
-  for (int i = 0; i < (int) size(); i++) {
-    (*this)[i] += v[i];
-  }
-
-  return *this;
-}
-
-
-void vec::concat(vec const & b) {
-  v() = ::concat(v(), b.v());
+vec vec::concat(vec const &b) const {
+  return ::concat(m_buffer, b.m_buffer);
 }
 
 
 std::string vec::dump() const {
-  assert(!empty());
+  assert(!m_buffer.empty());
   std::string ret;
-  ret << "{ ";
+  ret << "(" << (int) m_buffer.size() << ") { ";
 
-  for (auto const &e: *this) {
+  for (auto const &e: m_buffer) {
     ret << e << ", ";
   }
   ret << "}";
@@ -214,31 +213,64 @@ std::string vec::dump() const {
 }
 
 
-double matrix::get(int row, int col) const {
-  Parent &p = (Parent &) *this;
-  return p[row][col];
+/**
+ * @brief Compute loss (Mean squared error for simplicity)
+ */
+std::pair<vec, double> vec::compute_loss(double target) const {
+  vec ret(size(), 0.0);
+  double loss = 0.0;
+
+  for (int i = 0; i < size(); i++) {
+    double error = m_buffer[i] - target;
+    loss += error * error;
+    ret[i] = 2.0 * error; // Derivative of MSE
+  }
+
+  return {ret, loss};
+}
+
+
+vec operator*(double val, vec const &v) {
+  return v * val;
 }
 
 
 void matrix::update_weights(double learning_rate, vec const &df_t, vec const &x_h) {
-  Parent &p = (Parent &) *this;
-
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
-      p[i][j] -= learning_rate * df_t[i] * x_h[j];
+      m_buffer[i][j] -= learning_rate * df_t[i] * x_h[j];
     }
   }
 }
 
 
+/**
+ * @brief Update layer gradients.
+ *
+ * I currently don't see a way to reduce this to basic operations.
+ * Moved here within `matrix` so that it can be substitured with QPU operations.
+ */
+vec matrix::update_layout_gradients(vec const &v) {
+  vec ret(cols(), 0.0);
+
+  for (int i = 0; i < rows(); i++) {
+    for (int j = 0; j < cols(); j++) {
+      ret[j] += m_buffer[i][j] * v[i];
+    }
+  }
+
+  return ret;
+}
+
+
 int matrix::cols() const {
-  Parent const &p = (Parent const &) *this;
-  return (int) p[0].size();
+  assert(!m_buffer[0].empty());
+  return (int) m_buffer[0].size();
 }
 
 
 std::string matrix::dump_dim() const {
-  assert(!empty());
+  assert(!m_buffer.empty());
   std::string ret;
   ret << "rows: " << rows() << ", cols: " << cols();
   return ret;
@@ -246,13 +278,11 @@ std::string matrix::dump_dim() const {
 
 
 std::string matrix::dump() const {
-  Parent &p = (Parent &) *this;
-
   std::string ret;
 
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
-      ret << p[i][j] << ", ";
+      ret << m_buffer[i][j] << ", ";
     }
 
     ret << "\n";
@@ -266,11 +296,9 @@ std::string matrix::dump() const {
  * @brief Initialize with random values
  */
 void matrix::init_random() {
-  Parent &p = (Parent &) *this;
-
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
-      p[i][j] = dist(gen);
+      m_buffer[i][j] = dist(gen);
     }
   }
 }
@@ -280,14 +308,11 @@ void matrix::init_random() {
  * @brief Matrix-vector multiplication
  */
 vec matrix::mul(vec const &v) const {
-  //Parent &p = (Parent &) *this;
-  //vec ret = ::matmul(p, v.v());
-
   vec ret(rows(), 0.0);
 
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < v.size(); j++) {
-      ret[i] += get(i, j) * v[j];
+      ret[i] += m_buffer[i][j] * v[j];
     }
   }
 

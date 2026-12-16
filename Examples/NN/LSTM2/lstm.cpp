@@ -9,19 +9,20 @@
 #include <cmath>
 #include <iostream>
 #include <algorithm>
-#include <tuple>
 
 using namespace std;
 
-// Structure for data samples as mentioned in the blog
+/**
+ * @brief Structure for data samples
+ */
 struct DataSample {
-    vec features;
-    double target;
+  vec features;
+  double target;
 };
 
 
 /**
- * @brief LSTM Cell implementation as described in the blog
+ * @brief LSTM Cell implementation
  */
 class LSTMCell {
 private:
@@ -66,16 +67,14 @@ public:
 
 LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hidden_size(hidden_size) {
         
-  // Initialize weights with small random values as mentioned in the blog
+  // Initialize weights with small random values
   // unused double scale = 0.1;
         
   Wf = matrix(hidden_size, input_size + hidden_size);
-  bf = vec(hidden_size, 0.0);
+  bf = vec(hidden_size, 1.0); // Initialize biases for the forget gate to 1.0 (common practice)
   Wi = matrix(hidden_size, input_size + hidden_size);
-  //cout << "Dim Wi: " << Wi.dump_dim() << endl;
 
   bi = vec(hidden_size, 0.0);
-  //cout << "bi: " << bi.dump() << endl;
         
   Wc = matrix(hidden_size, input_size + hidden_size);
   bc = vec(hidden_size, 0.0);
@@ -83,60 +82,54 @@ LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hi
   Wo = matrix(hidden_size, input_size + hidden_size);
   bo = vec(hidden_size, 0.0);
 
+  // Initialize with random values
   Wf.init_random();
   Wi.init_random();
   Wc.init_random();
-  //cout << "Wo pre: " << Wo.dump() << endl;
   Wo.init_random();
-  //cout << "Wo post: " << Wo.dump() << endl;
-        
-  // Initialize with random values
-  for (int i = 0; i < hidden_size; i++) {
-    // Initialize biases for the forget gate to 1.0 (common practice)
-    bf[i] = 1.0;
-  }
+
+  //cout << "bf: " << bf.dump() << endl;
 }
 
 
 /**
- * @brief Forward pass implementation as described in the blog
+ * @brief Forward pass implementation
  */
 pair<vec, vec> LSTMCell::forward(vec const &in_x, vec const &h_prev, vec const &c_prev) {
 
   // Store for backpropagation
-  //this->x_t = in_x;   // This fails! passed value incorrect (???)
-  this->x_t    = in_x.v();
+  this->x_t    = in_x;
   this->h_prev = h_prev;
   this->c_prev = c_prev;
 
   // Concatenate input and previous hidden state
-  vec x_h = concat_vec(in_x, h_prev);
+  vec x_h = in_x.concat(h_prev);
+  //cout << "x_h: " << x_h.dump() << endl;
 
   // Forget gate
-  f_t = (Wf.mul(x_h) + bf).sigmoid().v();
+  f_t = (Wf.mul(x_h) + bf).sigmoid();
         
   // Input gate
-  i_t = (Wi.mul(x_h) + bi).sigmoid().v();
+  i_t = (Wi.mul(x_h) + bi).sigmoid();
         
   // Cell state candidate
-  c_tilde = (Wc.mul(x_h) + bc).tanh_custom().v();
+  c_tilde = (Wc.mul(x_h) + bc).tanh_custom();
         
   // Cell state update
-  //c_t = f_t * c_prev + i_t.v() * c_tilde;
-  c_t = (f_t.mult(c_prev) + i_t.mult(c_tilde)).v();
+  c_t = (f_t.mult(c_prev) + i_t.mult(c_tilde));
         
   // Output gate
-  o_t = (Wo.mul(x_h) + bo).sigmoid().v();
+  o_t = (Wo.mul(x_h) + bo).sigmoid();
         
   // Hidden state
-  h_t = o_t.mult(c_t.tanh_custom()).v();
+  h_t = o_t.mult(c_t.tanh_custom());
         
   return {h_t, c_t};
 }
 
 
 /**
- * @brief Backward pass implementation based on the blog description
+ * @brief Backward pass implementation
  */
 tuple<vec, vec, vec> LSTMCell::backward(
   vec const &dh_next, 
@@ -162,10 +155,7 @@ tuple<vec, vec, vec> LSTMCell::backward(
   vec df_t = dc_t.mult(c_prev).mult(f_t.dsigmoid());
         
   // Concatenate x and h_prev for weight gradient computation
-  vec x_h = x_t;
-  //cout << "x_h pre: " << x_h.dump() << endl;
-  x_h.concat(h_prev);
-  //cout << "x_h post: " << x_h.dump() << endl;
+  vec x_h = x_t.concat(h_prev);
         
   // Gradient clipping to prevent exploding gradients
   do_t.clip(-clip_value, clip_value);
@@ -178,32 +168,19 @@ tuple<vec, vec, vec> LSTMCell::backward(
         
   // Update forget gate weights and biases
   Wf.update_weights(learning_rate, df_t, x_h);
-  for (int i = 0; i < hidden_size; i++) {
-    bf[i] -= learning_rate * df_t[i];
-  }
-        
+  bf -= learning_rate * df_t;
+
   // Update input gate weights and biases
   Wi.update_weights(learning_rate, di_t, x_h);
-  for (int i = 0; i < hidden_size; i++) {
-    bi[i] -= learning_rate * di_t[i];
-  }
+  bi -= learning_rate * di_t;
         
   // Update cell state candidate weights and biases
   Wc.update_weights(learning_rate, dc_tilde, x_h);
-  for (int i = 0; i < hidden_size; i++) {
-/*          
-            for (int j = 0; j < input_size + hidden_size; j++) {
-                Wc[i][j] -= learning_rate * dc_tilde[i] * x_h[j];
-            }
-*/            
-    bc[i] -= learning_rate * dc_tilde[i];
-  }
-        
+  bc -= learning_rate * dc_tilde;
+
   // Update output gate weights and biases
   Wo.update_weights(learning_rate, do_t, x_h);
-  for (int i = 0; i < hidden_size; i++) {
-    bo[i] -= learning_rate * do_t[i];
-  }
+  bo -= learning_rate * do_t;
         
   // Compute gradients with respect to inputs for backpropagation to earlier layers
   vec dx_t(input_size, 0.0);
@@ -213,7 +190,7 @@ tuple<vec, vec, vec> LSTMCell::backward(
   // Gradient with respect to previous hidden state and input
   for (int i = 0; i < hidden_size; i++) {
     for (int j = 0; j < input_size; j++) {
-      dx_t[j] += Wf.get(i, j) * df_t[i] + Wi.get(i, j) * di_t[i] + 
+      dx_t[j] += Wf.get(i, j) * df_t[i]     + Wi.get(i, j) * di_t[i] + 
                  Wc.get(i, j) * dc_tilde[i] + Wo.get(i, j) * do_t[i];
     }
 
@@ -295,18 +272,17 @@ public:
                 //cout << "h: " << h.dump() << endl;
                 
                 // Output layer
-                y_pred = Wy.mul(h).v();  // conversion fails, why?
+                y_pred = Wy.mul(h);
                 assert(y_pred.size() == output_size);
                 y_pred += by;
 
                 // Compute loss (Mean squared error for simplicity)
                 double loss = 0.0;
-                vec dy(output_size, 0.0);
-                for (int i = 0; i < output_size; i++) {
-                    double error = y_pred[i] - sample.target;
-                    loss += error * error;
-                    dy[i] = 2.0 * error; // Derivative of MSE
-                }
+                vec dy;
+                tie(dy, loss)  = y_pred.compute_loss(sample.target);
+                //cout << "dy    : " << dy.dump() << endl;
+                //cout << "dy_tmp: " << dy_tmp.dump() << endl;
+
                 loss /= output_size;
                 epoch_loss += loss;
                 
@@ -314,14 +290,8 @@ public:
                 
                 // Output layer gradients
                 Wy.update_weights(learning_rate, dy, h);
-                vec dh(hidden_size, 0.0);
-                for (int i = 0; i < output_size; i++) {
-                    for (int j = 0; j < hidden_size; j++) {
-                        //Wy[i][j] -= learning_rate * dy[i] * h[j];
-                        dh[j] += Wy.get(i, j) * dy[i];
-                    }
-                    by[i] -= learning_rate * dy[i];
-                }
+                vec dh = Wy.update_layout_gradients(dy);
+                by -= learning_rate * dy;
                 
                 // LSTM cell backpropagation
                 vec dc(hidden_size, 0.0);
@@ -355,10 +325,7 @@ double LSTMNetwork::predict(const vec & features) {
   tie(h, c) = lstm_cell.forward(features, h, c);
         
   // Output layer
-  vec output = Wy.mul(h);
-  for (int i = 0; i < output_size; i++) {
-    output[i] += by[i];
-  }
+  vec output = Wy.mul(h) + by;
         
   // For simplicity, return the first output (assuming single output)
   return output[0];
@@ -367,12 +334,12 @@ double LSTMNetwork::predict(const vec & features) {
 
 // Main function to demonstrate the LSTM network
 int lstm_main() {
-  // Example parameters based on the blog post
-  int input_size = 1;
-  int hidden_size = 32; // As mentioned in the blog
-  int output_size = 1;
-  double learning_rate = 0.01; // As mentioned in the blog
-  int epochs = 300; //50; // As mentioned in the blog
+  // Example parameters
+  int    input_size    = 1;
+  int    hidden_size   = 32;
+  int    output_size   = 1;
+  double learning_rate = 0.01;
+  int    epochs        = 300; //50;
     
   // Create a simple sine wave dataset for demonstration
   vector<DataSample> training_data;
