@@ -27,6 +27,8 @@ using namespace V3DLib;
  *            pi5: 10.197845s
  */
 int main(int argc, char **argv) {
+	Platform::use_main_memory(true);
+
   Timer r("lstm");
   r.start();
   int ret = lstm_main();

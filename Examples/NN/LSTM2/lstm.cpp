@@ -8,7 +8,6 @@
 #include "debug.h"
 #include <cmath>
 #include <iostream>
-#include <algorithm>
 
 using namespace std;
 
@@ -31,14 +30,15 @@ private:
     
     // Weights and biases
     matrix Wf;      // Forget gate weights
-    vec    bf;      // Forget gate bias
+    //qmatrix Wf;      // Forget gate weights
+    qvec   bf;      // Forget gate bias
     matrix Wi;      // Input gate weights
-    vec    bi;      // Input gate bias
+    qvec   bi;      // Input gate bias
 
     matrix Wc;      // Cell state candidate weights
-    vec    bc;      // Cell state candidate bias
+    qvec   bc;      // Cell state candidate bias
     matrix Wo;      // Output gate weights
-    vec    bo;      // Output gate bias
+    qvec   bo;      // Output gate bias
     
     // For backpropagation
     vec x_t;        // Input at time t
@@ -66,21 +66,23 @@ public:
 
 
 LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hidden_size(hidden_size) {
-        
+
+  //	
   // Initialize weights with small random values
   // unused double scale = 0.1;
-        
+  //	
   Wf = matrix(hidden_size, input_size + hidden_size);
-  bf = vec(hidden_size, 1.0); // Initialize biases for the forget gate to 1.0 (common practice)
+  //Wf = qmatrix(hidden_size, input_size + hidden_size);
+  bf = qvec(hidden_size, 1.0); // Initialize biases for the forget gate to 1.0 (common practice)
   Wi = matrix(hidden_size, input_size + hidden_size);
 
-  bi = vec(hidden_size, 0.0);
+  bi = qvec(hidden_size, 0.0);
         
   Wc = matrix(hidden_size, input_size + hidden_size);
-  bc = vec(hidden_size, 0.0);
+  bc = qvec(hidden_size, 0.0);
         
   Wo = matrix(hidden_size, input_size + hidden_size);
-  bo = vec(hidden_size, 0.0);
+  bo = qvec(hidden_size, 0.0);
 
   // Initialize with random values
   Wf.init_random();
@@ -303,8 +305,8 @@ public:
             
             // Print progress
             if (do_print(epoch, epochs)) {
-                cout << "Epoch " << (epoch + 1) << "/" << epochs 
-                     << ", Loss: " << epoch_loss << endl;
+							std::cout << "Epoch " << (epoch + 1) << "/" << epochs 
+                        << ", Loss: " << epoch_loss << endl;
             }
         }
         
@@ -355,17 +357,18 @@ int lstm_main() {
   LSTMNetwork lstm(input_size, hidden_size, output_size, learning_rate, epochs);
   double final_loss = lstm.train(training_data);
     
-  cout << "Training complete. Final loss: " << final_loss << endl;
+	std::cout << "Training complete. Final loss: " << final_loss << endl;
     
   // Test predictions
-  cout << "Testing predictions:" << endl;
+	std::cout << "Testing predictions:" << endl;
   for (int i = 0; i < 10; i++) {
     double x = i * 0.1;
     double actual = sin(x);
     vec x2({x});
     double predicted = lstm.predict(x2);
-    cout << "Input: " << x << ", Actual: " << actual
-         << ", Predicted: " << predicted << endl;
+
+		std::cout << "Input: " << x << ", Actual: " << actual
+              << ", Predicted: " << predicted << endl;
   }
     
   return 0;

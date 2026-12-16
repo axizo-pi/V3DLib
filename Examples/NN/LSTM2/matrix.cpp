@@ -4,6 +4,7 @@
 #include <random>
 
 using namespace std;
+using namespace V3DLib;
 
 namespace {
 
@@ -103,6 +104,76 @@ vector<double> concat(const vector<double>& a, const vector<double>& b) {
 } // anon namespace
 
 
+
+//////////////////////////////////////////////////////////////
+// Class avec
+//////////////////////////////////////////////////////////////
+
+void avec::operator-=(avec const &v) {
+  assert(size() == v.size());
+
+  for (int i = 0; i < (int) size(); i++) {
+    set(i, (*this)[i] - v[i]);
+  }
+}
+
+
+//////////////////////////////////////////////////////////////
+// Class QPUBuffer
+//////////////////////////////////////////////////////////////
+
+void QPUBuffer::resize(int in_size, double init) {
+	assert(!has_buffer());
+  m_arr.reset(new Float::Array(in_size));
+
+	auto &p = *m_arr;
+  for (int i = 0; i < in_size; ++i) {
+		p[i] = (float) init;
+	}
+}
+
+
+Float::Array const &QPUBuffer::arr() const {
+	assert(m_arr != nullptr);
+	return *m_arr;
+}
+
+
+Float::Array &QPUBuffer::arr() {
+	assert(m_arr != nullptr);
+	return *m_arr;
+}
+
+
+//////////////////////////////////////////////////////////////
+// Class qvec
+//////////////////////////////////////////////////////////////
+
+qvec::qvec(int in_size, double init) {
+	Log::warn << "qvec ctor";
+  assert(in_size > 0);
+  assert(in_size % 16 == 0);
+
+	m_size = in_size;
+	m_buffer.resize(in_size, init);
+}
+
+
+double qvec::operator[](int index) const {
+  return (double) arr()[index];
+}	
+
+
+void qvec::set(int index, double val) {
+	//Log::warn << "using qvec::set(" << index << ", " << val << ")";
+	arr()[index] = (float) val;
+}
+
+
+//////////////////////////////////////////////////////////////
+// Class vec
+//////////////////////////////////////////////////////////////
+
 /**
  * @brief Per-element multiplication of vectors
  */
@@ -142,7 +213,7 @@ vec vec::dsigmoid() const {
 }
 
 
-vec &vec::operator+=(vec const &v) {
+vec &vec::operator+=(avec const &v) {
   assert(size() == v.size());
 
   for (int i = 0; i < (int) size(); i++) {
@@ -153,7 +224,7 @@ vec &vec::operator+=(vec const &v) {
 }
 
 
-vec vec::operator+(vec const &v) const {
+vec vec::operator+(avec const &v) const {
   vec ret(*this);
   ret += v;
   return ret;
@@ -235,6 +306,47 @@ vec operator*(double val, vec const &v) {
 }
 
 
+//////////////////////////////////////////////////////////////
+// Class amatrix
+//////////////////////////////////////////////////////////////
+
+/**
+ * @brief Initialize with random values
+ */
+void amatrix::init_random() {
+  for (int i = 0; i < rows(); i++) {
+    for (int j = 0; j < cols(); j++) {
+      set(i, j, dist(gen));
+    }
+  }
+}
+
+//////////////////////////////////////////////////////////////
+// Class qmatrix
+//////////////////////////////////////////////////////////////
+
+qmatrix::qmatrix(int in_rows, int in_columns) {
+	assert(in_rows * in_columns % 16 ==0);
+	m_rows = in_rows;
+	m_cols = in_columns;
+
+  m_buffer.resize(in_rows * in_columns, 0.0);
+}
+
+
+void qmatrix::set(int row, int col, double val) {
+	assert(0 <= row && row < m_rows);
+	assert(0 <= col && col < m_cols);
+
+	arr()[row * m_cols + col] = (float) val;
+}
+
+
+
+//////////////////////////////////////////////////////////////
+// Class matrix
+//////////////////////////////////////////////////////////////
+
 void matrix::update_weights(double learning_rate, vec const &df_t, vec const &x_h) {
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
@@ -293,18 +405,6 @@ std::string matrix::dump() const {
 
 
 /**
- * @brief Initialize with random values
- */
-void matrix::init_random() {
-  for (int i = 0; i < rows(); i++) {
-    for (int j = 0; j < cols(); j++) {
-      m_buffer[i][j] = dist(gen);
-    }
-  }
-}
-
-
-/**
  * @brief Matrix-vector multiplication
  */
 vec matrix::mul(vec const &v) const {
@@ -317,4 +417,9 @@ vec matrix::mul(vec const &v) const {
   }
 
   return ret;
+}
+
+
+void matrix::set(int row, int col, double val) {
+	m_buffer[row][col] = val;
 }
