@@ -1,57 +1,7 @@
 #ifndef _NN_LSTM2_MATRIX_H_
 #define _NN_LSTM2_MATRIX_H_
-#include "Source/Float.h"
+#include "amatrix.h"
 #include <vector>
-#include <string>
-#include <tuple>
-#include <memory>
-
-/**
- * @brief Abstract interfact for `vec`
- */
-class avec {
-public:
-	virtual int size() const = 0;
-
-  virtual double operator[](int index) const = 0;
-  void operator-=(avec const &v);
-
-protected:
-  virtual void set(int index, double val) = 0;
-};
-
-
-class QPUBuffer {
-public:
-	void resize(int in_size, double init);
-	bool has_buffer() const { return m_arr != nullptr; }
-	V3DLib::Float::Array const &arr() const;
-	V3DLib::Float::Array &arr();
-
-private:
-  std::shared_ptr<V3DLib::Float::Array> m_arr;
-};
-
-
-/**
- * @brief Implementation of `vec` using QPU buffers
- */
-class qvec : public avec {
-public:
-  qvec() = default;
-  explicit qvec(int in_size, double init);
-
-	int size() const override { return m_size; }
-  double operator[](int index) const override;
-  void set(int index, double val) override;
-
-private:
-	int m_size = 0;
-  QPUBuffer m_buffer;
-
-	V3DLib::Float::Array &arr() { return m_buffer.arr(); }
-	V3DLib::Float::Array const &arr() const { return m_buffer.arr(); }
-};
 
 
 /**
@@ -65,13 +15,15 @@ public:
   vec(vec const &v) = default;
   explicit vec(int in_size, double init) : m_buffer(in_size, init) {}
   vec(Buffer const &v) : m_buffer(v) {}
+  vec(avec const &v);
 
   vec &operator=(Buffer const &v) { m_buffer = v; return *this; }
-  int size() const { return (int) m_buffer.size(); }
+  int size() const override { return (int) m_buffer.size(); }
 
   double &operator[](int index) { return m_buffer[index]; }
-  double operator[](int index) const { return m_buffer[index]; }
+  float operator[](int index) const { return (float) m_buffer[index]; }
 
+  void set(int index, double val) override { m_buffer[index] = val; }
   vec &operator=(vec const &v) { m_buffer = v.m_buffer; return *this; }
   vec &operator+=(avec const &v);
   vec operator+(avec const &v) const;
@@ -87,53 +39,15 @@ public:
   void clip(double min_value, double max_value);
 
   vec concat(vec const &b) const;
-  std::string dump() const;
 
   std::pair<vec, double> compute_loss(double target) const;
 
-protected:
-  void set(int index, double val) override {
-		m_buffer[index] = val;
-	}
 
 private:  
   Buffer m_buffer;
 };
 
 vec operator*(double val, vec const &v);
-
-
-class amatrix {
-public:
-	virtual int rows() const = 0;
-	virtual int cols() const = 0;
-
-	void init_random();
-
-protected:
-  virtual void set(int row, int col, double val) = 0;
-};
-
-
-class qmatrix : public amatrix {
-public:
-  qmatrix() = default;
-  qmatrix(int in_rows, int in_columns);
-
-	int rows() const override { return m_rows; };
-	int cols() const override { return m_cols; };
-
-protected:
-  void set(int row, int col, double val) override;
-
-private:
-	int m_rows = 0;
-	int m_cols = 0;
-  QPUBuffer m_buffer;
-
-	V3DLib::Float::Array &arr() { return m_buffer.arr(); }
-	V3DLib::Float::Array const &arr() const { return m_buffer.arr(); }
-};
 
 
 class matrix : public amatrix {
