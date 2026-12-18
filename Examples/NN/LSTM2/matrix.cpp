@@ -1,30 +1,26 @@
 #include "matrix.h"
+#include "helpers.h"
 #include "basics.h"
+#include "Timer.h"
 #include "debug.h"
-#include <random>
 
 using namespace std;
-using namespace V3DLib;
 
 namespace {
-
-// Random number generator for weight initialization
-random_device rd;
-mt19937 gen(rd());
-normal_distribution<double> dist(0.0, 0.1);
-
 
 /**
  * @brief Matrix-vector multiplication
  */
 MAYBE_UNUSED vector<double> matmul(const vector<vector<double>>& m, const vector<double>& v) {
-    vector<double> result(m.size(), 0.0);
-    for (size_t i = 0; i < m.size(); i++) {
-        for (size_t j = 0; j < v.size(); j++) {
-            result[i] += m[i][j] * v[j];
-        }
+  vector<double> result(m.size(), 0.0);
+
+  for (size_t i = 0; i < m.size(); i++) {
+    for (size_t j = 0; j < v.size(); j++) {
+      result[i] += m[i][j] * v[j];
     }
-    return result;
+  }
+
+  return result;
 }
 
 
@@ -32,16 +28,13 @@ MAYBE_UNUSED vector<double> matmul(const vector<vector<double>>& m, const vector
 // Helper functions
 //
 
-double sigmoid(double x) {
-    return 1.0 / (1.0 + exp(-x));
-}
-
-
-vector<double> sigmoid(const vector<double>& v) {
+vector<double> sigmoid_vec(const vector<double>& v) {
   vector<double> result(v.size());
+
   for (size_t i = 0; i < v.size(); i++) {
-    result[i] = sigmoid(v[i]);
+    result[i] = ::sigmoid(v[i]);
   }
+
   return result;
 }
 
@@ -55,16 +48,16 @@ vector<double> tanh_custom(const vector<double>& v) {
 }
 
 
-vector<double> dsigmoid(const vector<double>& v) {
+vector<double> dsigmoid_vec(const vector<double>& v) {
     vector<double> result(v.size());
     for (size_t i = 0; i < v.size(); i++) {
-        result[i] = v[i] * (1.0 - v[i]);
+        result[i] = ::dsigmoid(v[i]);
     }
     return result;
 }
 
 
-vector<double> dtanh(const vector<double>& v) {
+vector<double> dtanh_vec(const vector<double>& v) {
     vector<double> result(v.size());
     for (size_t i = 0; i < v.size(); i++) {
         result[i] = 1.0 - v[i] * v[i];
@@ -103,76 +96,18 @@ vector<double> concat(const vector<double>& a, const vector<double>& b) {
 
 } // anon namespace
 
-
-
-//////////////////////////////////////////////////////////////
-// Class avec
-//////////////////////////////////////////////////////////////
-
-void avec::operator-=(avec const &v) {
-  assert(size() == v.size());
-
-  for (int i = 0; i < (int) size(); i++) {
-    set(i, (*this)[i] - v[i]);
-  }
-}
-
-
-//////////////////////////////////////////////////////////////
-// Class QPUBuffer
-//////////////////////////////////////////////////////////////
-
-void QPUBuffer::resize(int in_size, double init) {
-	assert(!has_buffer());
-  m_arr.reset(new Float::Array(in_size));
-
-	auto &p = *m_arr;
-  for (int i = 0; i < in_size; ++i) {
-		p[i] = (float) init;
-	}
-}
-
-
-Float::Array const &QPUBuffer::arr() const {
-	assert(m_arr != nullptr);
-	return *m_arr;
-}
-
-
-Float::Array &QPUBuffer::arr() {
-	assert(m_arr != nullptr);
-	return *m_arr;
-}
-
-
-//////////////////////////////////////////////////////////////
-// Class qvec
-//////////////////////////////////////////////////////////////
-
-qvec::qvec(int in_size, double init) {
-	Log::warn << "qvec ctor";
-  assert(in_size > 0);
-  assert(in_size % 16 == 0);
-
-	m_size = in_size;
-	m_buffer.resize(in_size, init);
-}
-
-
-double qvec::operator[](int index) const {
-  return (double) arr()[index];
-}	
-
-
-void qvec::set(int index, double val) {
-	//Log::warn << "using qvec::set(" << index << ", " << val << ")";
-	arr()[index] = (float) val;
-}
-
-
 //////////////////////////////////////////////////////////////
 // Class vec
 //////////////////////////////////////////////////////////////
+
+/**
+ * Timing inconsequential, even if called often
+ */
+vec::vec(avec const &v) : m_buffer(v.size(), 0.0) {
+  //warn << "ctor vec(avec)";
+  copy(v);
+}
+
 
 /**
  * @brief Per-element multiplication of vectors
@@ -182,7 +117,7 @@ vec vec::mult(vec const &v) const {
   vec ret((int) size(), 0.0);
 
   for (int i = 0; i < (int) size(); i++) {
-    ret[i] = m_buffer[i] * v[i];
+    ret.set(i, m_buffer[i] * v[i]);
   }
 
   return ret;
@@ -196,19 +131,19 @@ vec vec::tanh_custom() const {
 
 
 vec vec::dtanh() const {
-  vec ret = ::dtanh(m_buffer);
+  vec ret = dtanh_vec(m_buffer);
   return ret;
 }
 
 
 vec vec::sigmoid() const {
-  vec ret = ::sigmoid(m_buffer);
+  vec ret = sigmoid_vec(m_buffer);
   return ret;
 }
 
 
 vec vec::dsigmoid() const {
-  vec ret = ::dsigmoid(m_buffer);
+  vec ret = dsigmoid_vec(m_buffer);
   return ret;
 }
 
@@ -253,7 +188,8 @@ vec vec::operator*(double val) const {
   vec ret(*this);
 
   for (int i = 0; i < (int) size(); i++) {
-    ret[i] *= val;
+    double tmp = ret[i] * val; // *=
+    ret.set(i, tmp);
   }
 
   return ret;
@@ -270,20 +206,6 @@ vec vec::concat(vec const &b) const {
 }
 
 
-std::string vec::dump() const {
-  assert(!m_buffer.empty());
-  std::string ret;
-  ret << "(" << (int) m_buffer.size() << ") { ";
-
-  for (auto const &e: m_buffer) {
-    ret << e << ", ";
-  }
-  ret << "}";
-
-  return ret;
-}
-
-
 /**
  * @brief Compute loss (Mean squared error for simplicity)
  */
@@ -294,7 +216,7 @@ std::pair<vec, double> vec::compute_loss(double target) const {
   for (int i = 0; i < size(); i++) {
     double error = m_buffer[i] - target;
     loss += error * error;
-    ret[i] = 2.0 * error; // Derivative of MSE
+    ret.set(i, (float) (2.0 * error)); // Derivative of MSE
   }
 
   return {ret, loss};
@@ -304,43 +226,6 @@ std::pair<vec, double> vec::compute_loss(double target) const {
 vec operator*(double val, vec const &v) {
   return v * val;
 }
-
-
-//////////////////////////////////////////////////////////////
-// Class amatrix
-//////////////////////////////////////////////////////////////
-
-/**
- * @brief Initialize with random values
- */
-void amatrix::init_random() {
-  for (int i = 0; i < rows(); i++) {
-    for (int j = 0; j < cols(); j++) {
-      set(i, j, dist(gen));
-    }
-  }
-}
-
-//////////////////////////////////////////////////////////////
-// Class qmatrix
-//////////////////////////////////////////////////////////////
-
-qmatrix::qmatrix(int in_rows, int in_columns) {
-	assert(in_rows * in_columns % 16 ==0);
-	m_rows = in_rows;
-	m_cols = in_columns;
-
-  m_buffer.resize(in_rows * in_columns, 0.0);
-}
-
-
-void qmatrix::set(int row, int col, double val) {
-	assert(0 <= row && row < m_rows);
-	assert(0 <= col && col < m_cols);
-
-	arr()[row * m_cols + col] = (float) val;
-}
-
 
 
 //////////////////////////////////////////////////////////////
@@ -367,7 +252,8 @@ vec matrix::update_layout_gradients(vec const &v) {
 
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
-      ret[j] += m_buffer[i][j] * v[i];
+      double tmp = ret[j] +  m_buffer[i][j] * v[i]; // +=
+      ret.set(j, tmp);
     }
   }
 
@@ -412,7 +298,8 @@ vec matrix::mul(vec const &v) const {
 
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < v.size(); j++) {
-      ret[i] += m_buffer[i][j] * v[j];
+      double tmp = ret[i] + m_buffer[i][j] * v[j];  // +=
+      ret.set(i, tmp);
     }
   }
 
@@ -421,5 +308,5 @@ vec matrix::mul(vec const &v) const {
 
 
 void matrix::set(int row, int col, double val) {
-	m_buffer[row][col] = val;
+  m_buffer[row][col] = val;
 }
