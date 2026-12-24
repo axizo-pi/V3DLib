@@ -102,13 +102,11 @@ double LSTMNetwork::train(const vector<DataSample>& training_data) {
       qvec c(hidden_size, 0.0);
                 
       // Forward pass through the LSTM cell
-      tie(h, c) = lstm_cell.forward(sample.features, h, c);
-	    //warn << "h: " << h.dump();
+      //tie(h, c) =
+			lstm_cell.forward(sample.features, h, c);
                 
       // Output layer
       y_pred = Wy.mul(h);
-	    //warn << "y_pred: " << y_pred.dump();
-
       assert(y_pred.size() == output_size);
       y_pred += by;
 
@@ -159,8 +157,8 @@ double LSTMNetwork::predict(const vec & features) {
   qvec c(hidden_size, 0.0);
         
   // Forward pass
-  tie(h, c) = lstm_cell.forward(features, h, c);
-	//warn << "h: " << h.dump();
+  //tie(h, c) =
+	lstm_cell.forward(features, h, c);
         
   // Output layer
   qvec output = Wy.mul(h) + by;
@@ -179,8 +177,8 @@ int lstm_main() {
   int    hidden_size   = 32;
   int    output_size   = 1;
   double learning_rate = 0.01;
-  int    epochs        = 50; //300; //50 original;
-
+  int    epochs        = 300; //50;
+    
   // Create a simple sine wave dataset for demonstration
   vector<DataSample> training_data;
   for (int i = 0; i < 100; i++) {

@@ -28,16 +28,11 @@ void forward_gate_update(
 
 	result = in_result;
 	Float::Ptr b = in_b;
-/*
-	partial::matrix_add(tmp, result, b, M);
-	result = in_result;
-	tmp = in_tmp;
-  partial::sigmoid(tmp, bias, result, M);
-*/
+
 	Float bias = 0; // Always 0 for this case
 	Float tmp = 0;
 
-  For (Int h = 0, h < row_blocks, h++)
+  For (Int h = 0, h < (N >> 4), h++)
 		tmp = *result + *b;
 	  partial::sigmoid_var(tmp, bias);
 

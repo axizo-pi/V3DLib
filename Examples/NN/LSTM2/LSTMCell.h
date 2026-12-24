@@ -38,8 +38,8 @@ private:
 public:
   LSTMCell(int input_size, int hidden_size);
 
-	std::pair<qvec, qvec> forward(qvec const &in_x, qvec const &h_prev, qvec const &c_prev);
-  //void forward(qvec const &in_x, qvec &h, qvec &c);
+	//std::pair<qvec, qvec> forward(qvec const &x, qvec const &h_prev, qvec const &c_prev);
+  void forward(qvec const &in_x, qvec &h, qvec &c);
 
 	std::tuple<qvec, qvec, qvec> backward(
     qvec const &dh_next, 
