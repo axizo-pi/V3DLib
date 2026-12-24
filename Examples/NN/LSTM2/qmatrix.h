@@ -7,13 +7,17 @@
 class QPUBuffer {
 public:
   void resize(int in_size, double init);
+
   bool has_buffer() const { return m_arr != nullptr; }
+  int  size() const       { return m_size; }
+
   inline V3DLib::Float::Array const &arr() const { assert(m_arr != nullptr); return *m_arr; }
   inline V3DLib::Float::Array &arr() { assert(m_arr != nullptr); return *m_arr; }
   float get(int i) const { return (*m_arr)[i]; }
   inline void set_add(int i, float val) { (*m_arr)[i] += val; }
 
 private:
+	int m_size = -1;
   std::shared_ptr<V3DLib::Float::Array> m_arr;
 };
 
@@ -28,6 +32,7 @@ public:
   qvec(avec const &v);
 
   int size() const override { return m_size; }
+  int buf_cols() const override { return m_buffer.size(); }
   float operator[](int index) const override;
 
   qvec &operator+=(qvec const &v);
@@ -43,12 +48,14 @@ public:
   void set(int index, double val) override;
   inline void set_add(int index, double val) { m_buffer.set_add(index, (float) val); }
 
+  inline V3DLib::Float::Array &arr() { return m_buffer.arr(); }
+  inline V3DLib::Float::Array const &arr() const { return m_buffer.arr(); }
+
 private:
   int m_size = 0;
   QPUBuffer m_buffer;
 
-  inline V3DLib::Float::Array &arr() { return m_buffer.arr(); }
-  inline V3DLib::Float::Array const &arr() const { return m_buffer.arr(); }
+  qvec a_sigmoid() const;
 };
 
 
@@ -59,9 +66,14 @@ public:
 
   int rows() const override { return m_rows; };
   int cols() const override { return m_cols; };
+  int buf_cols() const override { return m_buf_cols; }
   double get(int row, int col) const override;
 
   qvec mul(avec const &v) const;
+  qvec mul(qvec const &v) const;
+
+  inline V3DLib::Float::Array &arr() { return m_buffer.arr(); }
+  inline V3DLib::Float::Array const &arr() const { return m_buffer.arr(); }
 
 protected:
   void set(int row, int col, double val) override;
@@ -69,10 +81,11 @@ protected:
 private:
   int m_rows = 0;
   int m_cols = 0;
+  int m_buf_cols = 0;
   QPUBuffer m_buffer;
-
-  inline V3DLib::Float::Array &arr() { return m_buffer.arr(); }
-  inline V3DLib::Float::Array const &arr() const { return m_buffer.arr(); }
 };
+
+
+void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const &b);
 
 #endif  // _NN_LSTM2_QMATRIX_H_

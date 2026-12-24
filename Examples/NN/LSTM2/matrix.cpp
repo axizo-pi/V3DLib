@@ -267,14 +267,6 @@ int matrix::cols() const {
 }
 
 
-std::string matrix::dump_dim() const {
-  assert(!m_buffer.empty());
-  std::string ret;
-  ret << "rows: " << rows() << ", cols: " << cols();
-  return ret;
-}
-
-
 std::string matrix::dump() const {
   std::string ret;
 

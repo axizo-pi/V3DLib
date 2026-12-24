@@ -355,7 +355,7 @@ void forward_states(
 
   // Following part of Cell state candidate
   Float::Ptr tmp_local = tmp_ptr;  // ptr changed in following calculation
-  kernel::mult_vec_partial(x_h, W, tmp_local, rows, N);
+  partial::mult_vec(x_h, W, tmp_local, rows, N);
 
   For (Int j = 0, j < count, j++)
     //

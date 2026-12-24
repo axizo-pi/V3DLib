@@ -1,6 +1,90 @@
 #include "kernels.h"
 #include "V3DLib.h"
 
+namespace partial {
+
+/**
+ * @brief Multiply matrix mat with vector input.
+ *
+ * Exposed for combined kernels.
+ */
+void mult_vec(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N) {
+  Float res = 0;
+  Int mat_offset = 4*16*M;
+
+  For (Int n = 0, n < N, n++)
+    If (n > 0 && ((n & 0xf) == 0))
+      *result = res;
+      result.inc();
+      res = 0.0f;
+    End
+
+    Float tmp = 0.0f;
+
+    Float::Ptr tmp_mat = mat;
+    tmp_mat.offset(n*mat_offset);
+    Float::Ptr tmp_vec = input;
+
+    For (Int m = 0, m < M, m++)
+      tmp += (*tmp_mat) * (*tmp_vec);
+      tmp_mat.inc();
+      tmp_vec.inc();
+    End
+
+    rotate_sum(tmp, tmp);
+
+    Where (index() == (n & 0xf))
+      res = tmp;
+    End
+
+  End
+
+  *result = res;
+}
+
+
+void matrix_add(Float::Ptr &ret, Float::Ptr &lhs, Float::Ptr &rhs, Int &N) {
+  For (Int h = 0, h < N, h++)
+		// Makes no difference
+    Float a = *lhs;
+    Float b = *rhs;
+		Float r = a + b;
+    *ret = r;
+		//Float x = (*lhs) + (*rhs);
+    //*ret = x;
+
+    lhs.inc();
+    rhs.inc();
+    ret.inc();
+  End
+}
+
+
+void sigmoid_var(Float &x, Float &bias) {
+  x += bias;
+  x = (1.0f/(1.0f + exp_e(-1.0f*x)));
+}
+
+
+/**
+ * @brief calculate `sigmoid(in + bias)`.
+ */
+void sigmoid(Float::Ptr &in, Float::Ptr &bias, Float::Ptr &out, Int &N) {
+  For (Int h = 0, h < N, h++)
+    Float x = *in;
+    Float b = *bias;
+
+		sigmoid_var(x, b);
+    *out = x;
+
+    in.inc();
+    bias.inc();
+    out.inc();
+  End
+}
+
+}  // namespace partial
+
 namespace kernel {
 
 void max_partial(Float::Ptr &rhs, Float &result, Int &col_size) {
@@ -32,16 +116,7 @@ void softmax_partial(Float::Ptr &lhs, Float &max, Int &col_size) {
  * @brief calculate `sigmoid(in + bias)`.
  */
 void sigmoid(Float::Ptr in, Float::Ptr bias, Float::Ptr out, Int N) {
-  For (Int h = 0, h < N, h++)
-    Float x = *in;
-    x += *bias;
-    x = (1.0f/(1.0f + exp_e(-1.0f*x)));
-    *out = x;
-
-    in.inc();
-    bias.inc();
-    out.inc();
-  End
+  partial::sigmoid(in, bias, out, N);
 }
 
 
@@ -120,14 +195,7 @@ void mul_element(Float::Ptr out, Float::Ptr lhs, Float::Ptr rhs, Int N) {
 
 
 void matrix_add(Float::Ptr ret, Float::Ptr lhs, Float::Ptr rhs, Int N) {
-  For (Int h = 0, h < N, h++)
-    Float x = (*lhs) + (*rhs);
-    *ret = x;
-
-    ret.inc();
-    lhs.inc();
-    rhs.inc();
-  End
+	partial::matrix_add(ret, lhs, rhs, N);
 }
 
 
@@ -206,47 +274,6 @@ void matrix_sub_self(Float::Ptr lhs, Float::Ptr rhs, Int N) {
 /**
  * @brief Multiply matrix mat with vector input.
  *
- * Exposed for combined kernels.
- */
-void mult_vec_partial(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N) {
-  Float res = 0;
-  Int mat_offset = 4*16*M;
-
-  For (Int n = 0, n < N, n++)
-    If (n > 0 && ((n & 0xf) == 0))
-      *result = res;
-      result.inc();
-      res = 0.0f;
-    End
-
-    Float tmp = 0.0f;
-
-    //Float::Ptr tmp_mat = mat.offset(n*mat_offset);
-    Float::Ptr tmp_mat = mat;
-    tmp_mat.offset(n*mat_offset);
-    Float::Ptr tmp_vec = input;
-
-    For (Int m = 0, m < M, m++)
-      tmp += (*tmp_mat) * (*tmp_vec);
-      tmp_mat.inc();
-      tmp_vec.inc();
-    End
-
-    rotate_sum(tmp, tmp);
-
-    Where (index() == (n & 0xf))
-      res = tmp;
-    End
-
-  End
-
-  *result = res;
-}
-
-
-/**
- * @brief Multiply matrix mat with vector input.
- *
  * The matrix calculation is:
  *
  *     result = mat*input
@@ -258,7 +285,7 @@ void mult_vec_partial(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, In
  * @param N       height of matrix
  */
 void mult_vec(Float::Ptr input, Float::Ptr mat, Float::Ptr result, Int M, Int N) {
-  mult_vec_partial(input, mat, result, M, N);
+	partial::mult_vec(input, mat, result, M, N);
 }
 
 

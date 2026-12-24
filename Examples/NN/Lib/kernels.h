@@ -3,6 +3,17 @@
 #include "Kernel.h"
 #include "Source/Float.h"
 
+namespace partial {
+
+using namespace V3DLib;
+
+void matrix_add(Float::Ptr &ret, Float::Ptr &lhs, Float::Ptr &rhs, Int &N);
+void mult_vec(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N);
+void sigmoid_var(Float &x, Float &bias);
+void sigmoid(Float::Ptr &in, Float::Ptr &bias, Float::Ptr &out, Int &N);
+
+}  // namespace partial
+
 namespace kernel {
 
 using namespace V3DLib;

@@ -1,6 +1,7 @@
 #include "matrix.h"
 #include "scalar.h"
 #include "helpers.h"          // frrand()
+#include "qpu.h"
 #include "Support/dump.h"
 #include "Support/Helpers.h"  // to_file()
 #include <cmath>              // std::exp()
@@ -66,11 +67,9 @@ MAYBE_UNUSED bool check_dimensions(matrix const &lhs, matrix const &rhs, bool si
 bool done_init = false;
 std::unique_ptr<BaseKernel> s_mul_element;
 std::unique_ptr<BaseKernel> s_mult_vec_transposed;
-std::unique_ptr<BaseKernel> s_mult_vec;
 std::unique_ptr<BaseKernel> s_mult_matrix;
 std::unique_ptr<BaseKernel> s_mult_matrix_col;
 std::unique_ptr<BaseKernel> s_mult_matrix_t;
-std::unique_ptr<BaseKernel> s_matrix_add;
 std::unique_ptr<BaseKernel> s_matrix_sub;
 std::unique_ptr<BaseKernel> s_mul_float;
 std::unique_ptr<BaseKernel> s_mul_float_self;
@@ -81,7 +80,6 @@ std::unique_ptr<BaseKernel> s_add;
 std::unique_ptr<BaseKernel> s_op;
 std::unique_ptr<BaseKernel> s_op_add;
 std::unique_ptr<BaseKernel> s_op_add_rows;
-std::unique_ptr<BaseKernel> s_sigmoid;
 std::unique_ptr<BaseKernel> s_dsigmoid;
 std::unique_ptr<BaseKernel> s_tanh;
 std::unique_ptr<BaseKernel> s_dtanh;
@@ -95,14 +93,14 @@ std::unique_ptr<BaseKernel> s_clip;
 void init_local() {
   if (done_init) return;
 
+	qpu::init_load();
+
   s_mul_element        .reset(new BaseKernel(compile(kernel::mul_element    , settings())));
   s_mult_vec_transposed.reset(new BaseKernel(compile(kernel::mult_vec_transposed, settings())));
-  s_mult_vec           .reset(new BaseKernel(compile(kernel::mult_vec       , settings())));
   s_mult_matrix        .reset(new BaseKernel(compile(kernel::mult_matrix    , settings())));
 
   s_mult_matrix_col    .reset(new BaseKernel(compile(kernel::mult_matrix_col, settings())));
   s_mult_matrix_t      .reset(new BaseKernel(compile(kernel::mult_matrix_t  , settings())));
-  s_matrix_add         .reset(new BaseKernel(compile(kernel::matrix_add     , settings())));
   s_matrix_sub         .reset(new BaseKernel(compile(kernel::matrix_sub     , settings())));
   s_mul_float          .reset(new BaseKernel(compile(kernel::mul_float      , settings())));
   s_mul_float_self     .reset(new BaseKernel(compile(kernel::mul_float_self , settings())));
@@ -113,9 +111,7 @@ void init_local() {
   s_op                 .reset(new BaseKernel(compile(kernel::outer_product  , settings())));
   s_op_add             .reset(new BaseKernel(compile(kernel::outer_add      , settings())));
   s_op_add_rows        .reset(new BaseKernel(compile(kernel::outer_add_rows , settings())));
-  //to_file("outer_add_rows.txt", s_op_add_rows->dump());
 
-  s_sigmoid            .reset(new BaseKernel(compile(kernel::sigmoid        , settings())));
   s_dsigmoid           .reset(new BaseKernel(compile(kernel::dsigmoid       , settings())));
   s_tanh               .reset(new BaseKernel(compile(kernel::tanh           , settings())));
   s_dtanh              .reset(new BaseKernel(compile(kernel::dtanh          , settings())));
@@ -320,7 +316,7 @@ matrix matrix::operator+(matrix const &rhs) const {
   assert(m_columns == rhs.columns() && m_rows == rhs.rows());
   matrix ret(m_rows, m_columns);
 
-  s_matrix_add->load(&ret.arr(), &arr(), &rhs.arr(), size()/16).run();
+	qpu::matrix_add().load(&ret.arr(), &arr(), &rhs.arr(), size()/16).run();
   return ret;
 }
 
@@ -401,7 +397,7 @@ matrix &matrix::operator*=(float rhs) {
 /**
  * @brief Perform multiplication between a matrix and a vector
  *
- * rhs classed as vector but must absolutely be a vector.
+ * rhs classed as matrix but must absolutely be a vector.
  */
 matrix matrix::mul_vec(matrix const &rhs) const {
   //warn << "Called matrix matrix::operator*()";
@@ -421,7 +417,7 @@ matrix matrix::mul_vec(matrix const &rhs) const {
 
   matrix ret(m_rows, 1);
 
-  s_mult_vec->load(&rhs.arr(), &arr(), &ret.arr(), m_columns/16, m_rows).run();
+	qpu::mult_vec().load(&rhs.arr(), &arr(), &ret.arr(), m_columns/16, m_rows).run();
   return ret;
 }
 
@@ -553,14 +549,14 @@ matrix matrix::sigmoid() {
   bias.set(0.0f);  // Pedantry, prob not necessary
 
   matrix ret(rows(), columns());
-  s_sigmoid->load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
+	qpu::sigmoid().load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
   return ret;  
 }
 
 
 matrix matrix::sigmoid(matrix const &bias) {
   matrix ret(rows(), columns());
-  s_sigmoid->load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
+	qpu::sigmoid().load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
   return ret;  
 }
 

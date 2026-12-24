@@ -1,6 +1,6 @@
 #ifndef _GRU_FILE_H
 #define _GRU_FILE_H
-#include <Eigen/Dense>
+#include "common.h"
 #include <vector>
 #include <map>
 #include <string>

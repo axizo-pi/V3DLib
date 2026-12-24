@@ -65,7 +65,6 @@ public:
   void update_weights(double learning_rate, vec const &df_t, vec const &x_h);
   vec  update_layout_gradients(vec const &v);
 
-  std::string dump_dim() const;
   std::string dump() const;
 
 protected:

@@ -7,9 +7,17 @@ using namespace std;
 
 namespace {
 
+//
 // Random number generator for weight initialization
+//
+
+// For random start
 random_device rd;
 mt19937 gen(rd());
+
+// For fixed seed
+//default_random_engine gen{0ul};
+
 normal_distribution<double> dist(0.0, 0.1);
 
 }  // anon namespace
@@ -43,6 +51,16 @@ void avec::copy(avec const &v) {
   for (int i = 0; i < (int) size(); i++) {
     set(i, v[i]);
   }
+}
+
+std::string avec::dump_dim() const {
+  std::string ret;
+  ret << "size: " << size();
+
+	if (buf_cols() != -1) {
+		ret << ", buf size: " << buf_cols();
+	}
+  return ret;
 }
 
 
@@ -83,4 +101,15 @@ void amatrix::update_weights(double learning_rate, avec const &df_t, avec const 
       set(i, j, tmp);
     }
   }
+}
+
+
+std::string amatrix::dump_dim() const {
+  std::string ret;
+  ret << "rows: " << rows() << ", cols: " << cols();
+
+	if (buf_cols() != cols()) {
+    ret << ", buf_cols: " << buf_cols();
+	}
+  return ret;
 }
