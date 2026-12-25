@@ -34,6 +34,7 @@ public:
   void update_weights(double learning_rate, avec const &df_t, avec const &x_h);
 
   std::string dump_dim() const;
+  std::string dump() const;
 
 protected:
   virtual void set(int row, int col, double val) = 0;

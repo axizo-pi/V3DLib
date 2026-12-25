@@ -445,7 +445,8 @@ Instr::List bexp(Var dst, RegOrImm const &srcA) {
  * This converges badly and fails for about srcA > 5.
  */
 Instr::List bexp_e(Var dst, RegOrImm const &srcA) {
-  const float e_const = 2.718281828459045f;
+  const float e_const = 2.718281828459045f;  // this works better with sigmoid
+	// More precise, convergence bad:	2.718281828459045235360287471352f;
 
   RegOrImm e(e_const);
   Reg tmp(V3DLib::VarGen::fresh());

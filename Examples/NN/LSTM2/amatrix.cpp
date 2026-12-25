@@ -2,6 +2,8 @@
 #include "debug.h"
 #include "basics.h"
 #include <random>
+#include <iomanip>  // setw()
+#include <sstream>
 
 using namespace std;
 
@@ -65,16 +67,23 @@ std::string avec::dump_dim() const {
 
 
 std::string avec::dump() const {
-  std::string ret;
+  std::ostringstream ret;
   ret << "(" << size() << ") { ";
 
+	bool multiline = (size() > 16);
+
+	ret << std::defaultfloat;           // Selects shortest representation
   for (int i = 0; i < size(); ++i) {
+		if (i > 0) ret << ", ";
+		if (multiline && (i % 16 == 0)) ret << "\n    ";
+
     auto const &e = (*this)[i];
-    ret << e << ", ";
+    ret << e;
   }
 
+	if (multiline) ret << "\n  ";
   ret << "}";
-  return ret;
+  return ret.str();
 }
 
 
@@ -112,4 +121,37 @@ std::string amatrix::dump_dim() const {
     ret << ", buf_cols: " << buf_cols();
 	}
   return ret;
+}
+
+
+std::string amatrix::dump() const {
+	std::string tmp;
+	tmp << rows();
+	int width = (int) tmp.size();
+
+  std::ostringstream ret;
+  ret << "(" << dump_dim() << ") {\n    ";
+
+	ret << std::defaultfloat;           // Selects shortest representation
+
+  for (int r = 0; r < rows(); ++r) {
+		ret << setw(width) << r << ": {";
+
+    for (int c = 0; c < cols(); ++c) {
+		  if (c > 0) ret << ", ";
+
+      auto const &e = get(r, c);
+      ret << e;
+		}
+
+	  ret << "}";
+		if (r < rows() -1) {
+		  ret << ",\n    ";
+		}
+	}
+
+
+	ret << "\n  ";
+  ret << "}";
+  return ret.str();
 }

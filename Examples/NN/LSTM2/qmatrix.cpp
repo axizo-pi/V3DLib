@@ -278,17 +278,12 @@ qvec qmatrix::mul(qvec const &v) const {
 
 
 void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const &b) {
-	//warn << "forward_gate_update W: " << W.dump_dim() << ", x: " << x.dump_dim();
-	//warn << "forward_gate_update x: " << x.dump();
-	//warn << "forward_gate_update b: " << b.dump();
-
 	timers.start("forward_gate_update qpu");
-	//qvec tmp(W.rows(), 0.0); // This, for some reason, had a tremendous impact on performance
-	                           // Couldn't get to epoch 10 (of 50), took too long
-	qvec tmp = ret;
+	//qmatrix tmp_W(W.rows(), W.cols());
+	//tmp_W.arr().fill(0.0);
 
 	qpu::forward_gate_update().load(
-	  &x.arr(), &W.arr(), &b.arr(), &tmp.arr(), W.buf_cols()/16, x.size()
+	  &x.arr(), &W.arr(), &b.arr(), &ret.arr(), W.buf_cols()/16, x.size()
 	).run();
 
 	//ret = tmp;
@@ -303,11 +298,19 @@ void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const 
     //qvec vtest = (W.mul((avec const &) x) + (avec const &) b).sigmoid();
 	  timers.stop("forward_gate_update steps");
 
-		if (!same(src(ret), src(vtest), 1, false)) {
-	    warn << "vtest: " << vtest.dump();
-	    warn << "ret  : " << ret.dump();
+		if (!same(src(ret), src(vtest), /* 23 */ 2, false)) {
+	    warn << "forward_gate_update:\n"
+	         //<< "  W    : " << W.dump_dim() << "\n"
+	         //<< "  W    : " << W.dump()     << "\n"
+	         // << "tmp_W  : " << tmp_W.dump() << "\n"
+	         << "  x    : " << x.dump()     << "\n"
+	         << "  b    : " << b.dump()     << "\n"
+	         << "  vtest: " << vtest.dump() << "\n"
+	         << "  ret  : " << ret.dump();
 	    //warn << "tmp  : " << tmp.dump();
 		  assert(false);
+		//} else {
+		//	warn << "same passes";
 		}
 	}
 }

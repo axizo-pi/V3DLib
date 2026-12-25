@@ -22,7 +22,7 @@ std::unique_ptr<BaseKernel> s_forward_gate_update;
  *
  * 1. Usage of TMU r/w (v3d) within loop might be causing problems with cache.
  *    What happened, is that after read, ptr returned garbage.
- *    After restart, it worked fine. This might again resurface later on.
+ *    Sometimes it works perfectly.
  */
 void forward_gate_update(
 	Float::Ptr input,
@@ -32,7 +32,10 @@ void forward_gate_update(
 	Int row_blocks,
 	Int N
 ) {
-	Float::Ptr result = in_result;
+	Float::Ptr result  = in_result;
+
+	// Note 1: Tried using a temp result here, to avoid result ptr r/w.
+	//         Did not improve anything, convergence got worse.
   partial::mult_vec(input, mat, result, row_blocks, N);
 
 	result = in_result;
@@ -42,10 +45,10 @@ void forward_gate_update(
 	Float tmp = 0;
 
   For (Int h = 0, h < (N >> 4), h++)
-		tmp = *result + *b;               // Note 1
+		tmp = *result + *b;
 	  partial::sigmoid_var(tmp, bias);
 
-		*result = tmp;                    // Note 1
+		*result = tmp;
 	  result.inc();
 	  b.inc();
 	End
