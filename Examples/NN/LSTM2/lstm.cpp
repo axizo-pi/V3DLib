@@ -177,7 +177,7 @@ int lstm_main() {
   int    hidden_size   = 32;
   int    output_size   = 1;
   double learning_rate = 0.01;
-  int    epochs        = 300; //50;
+  int    epochs        = 300; //Original: 50;
     
   // Create a simple sine wave dataset for demonstration
   vector<DataSample> training_data;

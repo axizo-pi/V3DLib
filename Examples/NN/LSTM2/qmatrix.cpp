@@ -257,7 +257,9 @@ qvec qmatrix::mul(qvec const &v) const {
 
 	// TEST
 	qvec vtest;
-	if (true) {
+	if (false) {
+		// Adds 80 seconds to runtime for 300 epochs
+
     vtest = mul((avec const &) v);
 		if (!same(src(vtest), src(ret), -1, false /*display*/)) {
 	    //warn << "mul(qvec) v: "   << v.dump();
@@ -296,18 +298,17 @@ void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const 
 
 	if (true) {
   	timers.start("forward_gate_update steps");
-    ret = (W.mul(x) + b).sigmoid();
-    //qvec vtest = (W.mul(x) + b).sigmoid();
+    //ret = (W.mul(x) + b).sigmoid();
+    qvec vtest = (W.mul(x) + b).sigmoid();
     //qvec vtest = (W.mul((avec const &) x) + (avec const &) b).sigmoid();
 	  timers.stop("forward_gate_update steps");
-/*
-		if (!same(src(ret), src(vtest), -1, true)) {
+
+		if (!same(src(ret), src(vtest), 1, false)) {
 	    warn << "vtest: " << vtest.dump();
 	    warn << "ret  : " << ret.dump();
 	    //warn << "tmp  : " << tmp.dump();
 		  assert(false);
 		}
-*/		
 	}
 }
 

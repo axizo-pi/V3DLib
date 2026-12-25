@@ -15,6 +15,15 @@ std::unique_ptr<BaseKernel> s_sigmoid;
 
 std::unique_ptr<BaseKernel> s_forward_gate_update;
 
+/**
+ * =================================================
+ * Notes
+ * =====
+ *
+ * 1. Usage of TMU r/w (v3d) within loop might be causing problems with cache.
+ *    What happened, is that after read, ptr returned garbage.
+ *    After restart, it worked fine. This might again resurface later on.
+ */
 void forward_gate_update(
 	Float::Ptr input,
 	Float::Ptr mat,
@@ -33,10 +42,10 @@ void forward_gate_update(
 	Float tmp = 0;
 
   For (Int h = 0, h < (N >> 4), h++)
-		tmp = *result + *b;
+		tmp = *result + *b;               // Note 1
 	  partial::sigmoid_var(tmp, bias);
 
-		*result = tmp;
+		*result = tmp;                    // Note 1
 	  result.inc();
 	  b.inc();
 	End
