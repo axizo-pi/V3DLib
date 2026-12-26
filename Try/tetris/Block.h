@@ -5,7 +5,6 @@
 const int WIDTH  = 10;
 const int HEIGHT = 19;
 
-const char ESC = 27;
 
 struct State {
   State(): field(HEIGHT, WIDTH) {}
@@ -32,7 +31,5 @@ struct Block {
   void draw(int x, int y) const;
 
 };
-
-std::string move_to_str(int x, int y);
 
 #endif // _TETRIS_BLOCK_H

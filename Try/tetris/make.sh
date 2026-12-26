@@ -1,2 +1,2 @@
 #!/bin/bash
-c++ -g tetris.cpp linux_conio.cpp Buffer.cpp Block.cpp -o tetris
+c++ -g main.cpp linux_conio.cpp Buffer.cpp Block.cpp Game.cpp Support.cpp -o tetris

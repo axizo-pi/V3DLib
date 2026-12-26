@@ -1,4 +1,5 @@
 #include "Block.h"
+#include "Support.h"  // ESC
 #include <random>
 #include <sstream>
 #include <iostream>
@@ -185,11 +186,4 @@ void Block::draw(int x, int y) const {
   }
 
 	cout << s.str() << flush;
-}
-
-
-std::string move_to_str(int x, int y) {
-	std::ostringstream s;
-  s << ESC << '[' << (y + 1) << ';' << (x + 1) << 'H';
-	return s.str();
 }
