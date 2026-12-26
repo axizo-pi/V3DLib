@@ -10,16 +10,13 @@ using namespace V3DLib;
 void matrix_add(Float::Ptr &ret, Float::Ptr &lhs, Float::Ptr &rhs, Int &N);
 
 void mult_vec_rows(
-	Float      &result,
-	Float::Ptr &in_mat,
-	Float::Ptr &in_vec,
-	Int &block_cols,
-	Int &first_row
+  Float      &result,
+  Float::Ptr &in_mat,
+  Float::Ptr &in_vec,
+  Int &block_cols,
+  Int &first_row
 );
 
-void mult_vec_2(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N);
-
-void mult_vec(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N);
 void sigmoid_var(Float &x, Float &bias);
 void sigmoid(Float::Ptr &in, Float::Ptr &bias, Float::Ptr &out, Int &N);
 

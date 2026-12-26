@@ -9,15 +9,15 @@ namespace partial {
  * The result fits and is put in a Float vector.
  */
 void mult_vec_rows(
-	Float      &result,
-	Float::Ptr &in_mat,
-	Float::Ptr &in_vec,
-	Int &block_cols,
-	Int &first_row
+  Float      &result,
+  Float::Ptr &in_mat,
+  Float::Ptr &in_vec,
+  Int &block_cols,
+  Int &first_row
 ) {
   Int mat_offset = 4*16*block_cols;
 
-	result = 0.0f;
+  result = 0.0f;
 
   For (Int r = 0, r < 16, r++)
     Float tmp = 0.0f;
@@ -37,58 +37,25 @@ void mult_vec_rows(
     Where (index() == (r & 0xf))
       result = tmp;
     End
-	End
+  End
 }
 
 
 /**
  * @brief Multiply matrix mat with vector input.
  *
- * Exposed for combined kernels.
+ * Only used internally.
+ * TODO: consider folding back to kernel.
  */
 void mult_vec(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N) {
   Float res = 0;
-  Int mat_offset = 4*16*M;
-
-  For (Int n = 0, n < N, n++)
-    If (n > 0 && ((n & 0xf) == 0))
-      *result = res;
-      result.inc();
-      res = 0.0f;
-    End
-
-    Float tmp = 0.0f;
-
-    Float::Ptr tmp_mat = mat;
-    tmp_mat.offset(n*mat_offset);
-    Float::Ptr tmp_vec = input;
-
-    For (Int m = 0, m < M, m++)
-      tmp += (*tmp_mat) * (*tmp_vec);
-      tmp_mat.inc();
-      tmp_vec.inc();
-    End
-
-    rotate_sum(tmp, tmp);
-
-    Where (index() == (n & 0xf))
-      res = tmp;
-    End
-  End
-
-  *result = res;
-}
-
-
-void mult_vec_2(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N) {
-  Float res = 0;
 
   For (Int n = 0, n < (N >> 4), n++)
-		Int first_row = n*16;
+    Int first_row = n*16;
     mult_vec_rows(res, mat, input, M, first_row);
 
     *result = res;
-		result.inc();
+    result.inc();
   End
 
 }
@@ -96,13 +63,8 @@ void mult_vec_2(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, 
 
 void matrix_add(Float::Ptr &ret, Float::Ptr &lhs, Float::Ptr &rhs, Int &N) {
   For (Int h = 0, h < N, h++)
-		// Makes no difference
-    Float a = *lhs;
-    Float b = *rhs;
-		Float r = a + b;
-    *ret = r;
-		//Float x = (*lhs) + (*rhs);
-    //*ret = x;
+    Float x = (*lhs) + (*rhs);
+    *ret = x;
 
     lhs.inc();
     rhs.inc();
@@ -125,7 +87,7 @@ void sigmoid(Float::Ptr &in, Float::Ptr &bias, Float::Ptr &out, Int &N) {
     Float x = *in;
     Float b = *bias;
 
-		sigmoid_var(x, b);
+    sigmoid_var(x, b);
     *out = x;
 
     in.inc();
@@ -135,6 +97,7 @@ void sigmoid(Float::Ptr &in, Float::Ptr &bias, Float::Ptr &out, Int &N) {
 }
 
 }  // namespace partial
+
 
 namespace kernel {
 
@@ -220,8 +183,6 @@ void ln(Float::Ptr in, Float::Ptr out, Int N) {
  * Input is `in = tanh(x)`
  */
 void dtanh(Float::Ptr in, Float::Ptr out, Int N) {
-  //warn << "kernels::dtanh";
-
   For (Int h = 0, h < N, h++)
     Float x = *in;
     x = 1.0f - x*x;
@@ -246,7 +207,7 @@ void mul_element(Float::Ptr out, Float::Ptr lhs, Float::Ptr rhs, Int N) {
 
 
 void matrix_add(Float::Ptr ret, Float::Ptr lhs, Float::Ptr rhs, Int N) {
-	partial::matrix_add(ret, lhs, rhs, N);
+  partial::matrix_add(ret, lhs, rhs, N);
 }
 
 
@@ -272,6 +233,7 @@ void mul_float(Float::Ptr ret, Float::Ptr lhs, Float val, Int N) {
     lhs.inc();
   End
 }
+
 
 /**
  * Tested for 0 < num QPU's <= 8 and max QPU's
@@ -336,8 +298,7 @@ void matrix_sub_self(Float::Ptr lhs, Float::Ptr rhs, Int N) {
  * @param N       height of matrix
  */
 void mult_vec(Float::Ptr input, Float::Ptr mat, Float::Ptr result, Int M, Int N) {
-	//partial::mult_vec(input, mat, result, M, N);
-	partial::mult_vec_2(input, mat, result, M, N);
+  partial::mult_vec(input, mat, result, M, N);
 }
 
 

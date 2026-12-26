@@ -30,68 +30,116 @@
  *   20261225 pi5: 129.515110s - first single usage of forward_gate_update() combined kernel
  *   20261226 pi5: 121.303858  - forward_gate_update() combined kernel working, fully used
  */
-#include "lstm.h"
+#include "LSTMNetwork.h"
 #include "qmatrix.h"
 #include "Support/Platform.h"
 #include "Timer.h"
 #include "Log.h"
 #include <iostream>
+#include <cmath>
 
 using namespace V3DLib;
+using namespace std;
 
 void tests() {
-	Log::warn << "Running tests";
+  Log::warn << "Running tests";
 
-	//
-	// Test to check erratic behavioud of qvec+qvec.
-	//
-	// Issue: First 16 values of return vector were not filled in.
-	//        Touching qmatrix.cpp made it work again.
-	//
-	// Works perfectly after reset of pi5-2.
-	// The only explanation I have is that this was a hardware issue.
-	//
-	// Hypothesis:
-	//
-	// If an error occurs _during_ QPU execution, the hardware is in a funky state.
-	// E.g. strong assumption is that doind CTRL-C during QPU execution triggers this.
-	//
-	bool passed = true;
-	int count = 0;
+  //
+  // Test to check erratic behavioud of qvec+qvec.
+  //
+  // Issue: First 16 values of return vector were not filled in.
+  //        Touching qmatrix.cpp made it work again.
+  //
+  // Works perfectly after reset of pi5-2.
+  // The only explanation I have is that this was a hardware issue.
+  //
+  // Hypothesis:
+  //
+  // If an error occurs _during_ QPU execution, the hardware is in a funky state.
+  // E.g. strong assumption is that doind CTRL-C during QPU execution triggers this.
+  //
+  bool passed = true;
+  int count = 0;
 
-	for (int i = 0; i < 7; ++i) {
-	  for (int j = 0; j < 9; ++j) {
-			float a = 2* (float) i + 1;
-			float b = 2* (float) j + 1;
+  for (int i = 0; i < 7; ++i) {
+    for (int j = 0; j < 9; ++j) {
+      float a = 2* (float) i + 1;
+      float b = 2* (float) j + 1;
 
-	    qvec v1(32, b);
-	    qvec v2(32, a);
-	    qvec ret = v1 + v2;
+      qvec v1(32, b);
+      qvec v2(32, a);
+      qvec ret = v1 + v2;
 
-			if (ret[0] == a + b) {
-				count++;
-			} else {
-				passed = false;
+      if (ret[0] == a + b) {
+        count++;
+      } else {
+        passed = false;
 
-				Log::cerr << "test fail "
-					        << "(i,j): (" << i << ", " << j << "), "
-					        << "(a,b): (" << a << ", " << b << ")\n"
-	                //<< "v1: " << v1.dump() << "\n"
-	                //<< "v2: " << v2.dump() << "\n"
-	                << "ret: " << ret.dump();
-			}
-		}
-	}
+        Log::cerr << "test fail "
+                  << "(i,j): (" << i << ", " << j << "), "
+                  << "(a,b): (" << a << ", " << b << ")\n"
+                  //<< "v1: " << v1.dump() << "\n"
+                  //<< "v2: " << v2.dump() << "\n"
+                  << "ret: " << ret.dump();
+      }
+    }
+  }
 
-	Log::warn << "test " << (passed?"passed":"failed") << ", " << count << " steps.";
+  Log::warn << "test " << (passed?"passed":"failed") << ", " << count << " steps.";
+}
+
+
+/**
+ * @brief Main function to demonstrate the LSTM network
+ *
+ * It is important to realize that the train step does not always converge properly.
+ * Most of the time it does, but not always.
+ */
+int lstm_main() {
+  // Example parameters
+  int    input_size    = 1;
+  int    hidden_size   = 32;
+  int    output_size   = 1;
+  double learning_rate = 0.01;
+  int    epochs        = 300; //Original: 50;
+    
+  // Create a simple sine wave dataset for demonstration
+  vector<DataSample> training_data;
+  for (int i = 0; i < 100; i++) {
+    double x = i * 0.1;
+    DataSample sample;
+    sample.features = {x};
+    sample.target = sin(x);
+    training_data.push_back(sample);
+  }
+    
+  // Create and train the LSTM network
+  LSTMNetwork lstm(input_size, hidden_size, output_size, learning_rate, epochs);
+  double final_loss = lstm.train(training_data);
+    
+  std::cout << "Training complete. Final loss: " << final_loss << endl;
+    
+  // Test predictions
+  std::cout << "Testing predictions:" << endl;
+  for (int i = 0; i < 10; i++) {
+    double x = i * 0.1;
+    double actual = sin(x);
+    vec x2({x});
+    double predicted = lstm.predict(x2);
+
+    std::cout << "Input: " << x << ", Actual: " << actual
+              << ", Predicted: " << predicted << endl;
+  }
+    
+  return 0;
 }
 
 
 int main(int argc, char **argv) {
-	//Platform::use_main_memory(true);
-	int ret = 0;
+  //Platform::use_main_memory(true);
+  int ret = 0;
 
-	//tests();
+  //tests();
 
   Timer r("lstm");
   r.start();
@@ -100,6 +148,6 @@ int main(int argc, char **argv) {
   r.stop();
   std::cout << "\n"  << Platform::pi_version() << ": " << r.dump() << "\n" << std::endl;
 
-	std::cout << timers.dump() << std::endl;
+  std::cout << timers.dump() << std::endl;
   return ret;
 }

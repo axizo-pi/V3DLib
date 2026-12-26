@@ -1,58 +1,7 @@
-/**
- * Reference project for implementing LSTM
- *
- * Source: https://github.com/anudeepadi/lstmcpp
- */
-#include "lstm.h"
-#include "LSTMCell.h"
-#include "Timer.h"
-#include "debug.h"
-#include <cmath>
+#include "LSTMNetwork.h"
 #include <iostream>
 
 using namespace std;
-
-/**
- * @brief Structure for data samples
- */
-struct DataSample {
-  vec features;
-  double target;
-};
-
-
-/**
- * @brief The LSTM Network class
- */
-class LSTMNetwork {
-private:
-    int input_size;
-    int hidden_size;
-    int output_size;
-    LSTMCell lstm_cell;
-    
-    // Output layer weights and biases
-    matrix Wy;
-    vec by;
-    
-    // Learning parameters
-    double learning_rate;
-    int epochs;
-    
-    // For backpropagation
-    vec y_pred;
-
-public:
-  LSTMNetwork(
-    int input_size,
-    int hidden_size,
-    int output_size, 
-    double learning_rate = 0.01, int epochs = 50);
-
-  double train(const vector<DataSample>& training_data);
-  double predict(const vec & features);
-};
-
 
 LSTMNetwork::LSTMNetwork(
   int input_size,
@@ -97,13 +46,12 @@ double LSTMNetwork::train(const vector<DataSample>& training_data) {
       timers.start("train inner pre");
 
       // Initialize hidden state and cell state
-			// Taking this out of the loops screws up the calculation
+      // Taking this out of the loops screws up the calculation
       qvec h(hidden_size, 0.0);
       qvec c(hidden_size, 0.0);
                 
       // Forward pass through the LSTM cell
-      //tie(h, c) =
-			lstm_cell.forward(sample.features, h, c);
+      lstm_cell.forward(sample.features, h, c);
                 
       // Output layer
       y_pred = Wy.mul(h);
@@ -157,55 +105,11 @@ double LSTMNetwork::predict(const vec & features) {
   qvec c(hidden_size, 0.0);
         
   // Forward pass
-  //tie(h, c) =
-	lstm_cell.forward(features, h, c);
+  lstm_cell.forward(features, h, c);
         
   // Output layer
   qvec output = Wy.mul(h) + by;
         
   // For simplicity, return the first output (assuming single output)
   return output[0];
-}
-
-
-/**
- * @brief Main function to demonstrate the LSTM network
- */
-int lstm_main() {
-  // Example parameters
-  int    input_size    = 1;
-  int    hidden_size   = 32;
-  int    output_size   = 1;
-  double learning_rate = 0.01;
-  int    epochs        = 50; //300; //Original: 50;
-    
-  // Create a simple sine wave dataset for demonstration
-  vector<DataSample> training_data;
-  for (int i = 0; i < 100; i++) {
-    double x = i * 0.1;
-    DataSample sample;
-    sample.features = {x};
-    sample.target = sin(x);
-    training_data.push_back(sample);
-  }
-    
-  // Create and train the LSTM network
-  LSTMNetwork lstm(input_size, hidden_size, output_size, learning_rate, epochs);
-  double final_loss = lstm.train(training_data);
-    
-  std::cout << "Training complete. Final loss: " << final_loss << endl;
-    
-  // Test predictions
-  std::cout << "Testing predictions:" << endl;
-  for (int i = 0; i < 10; i++) {
-    double x = i * 0.1;
-    double actual = sin(x);
-    vec x2({x});
-    double predicted = lstm.predict(x2);
-
-    std::cout << "Input: " << x << ", Actual: " << actual
-              << ", Predicted: " << predicted << endl;
-  }
-    
-  return 0;
 }

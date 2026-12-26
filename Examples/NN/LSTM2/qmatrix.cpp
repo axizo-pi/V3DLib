@@ -21,7 +21,7 @@ FloatArrayAdapter src(qvec const &a) {
 
 void QPUBuffer::resize(int in_size, double init) {
   assert(!has_buffer());
-	m_size = in_size;
+  m_size = in_size;
   m_arr.reset(new Float::Array(in_size));
 
   auto &p = *m_arr;
@@ -102,14 +102,14 @@ qvec qvec::sigmoid() const {
  * Hardly makes a dent in profiling
  */
 qvec qvec::a_sigmoid() const {
-	timers.start("a_sigmoid");
+  timers.start("a_sigmoid");
   qvec result(size(), 0.0);
 
   for (int i = 0; i < size(); i++) {
     result.set(i, ::sigmoid((*this)[i]));
   }
 
-	timers.stop("a_sigmoid");
+  timers.stop("a_sigmoid");
 
   return result;
 }
@@ -142,7 +142,6 @@ qvec qvec::mult(avec const &v) const {
 
 
 void qvec::set(int index, double val) {
-  //Log::warn << "using qvec::set(" << index << ", " << val << ")";
   arr()[index] = (float) val;
 }
 
@@ -170,18 +169,18 @@ qvec qvec::dtanh() const {
 
 
 qvec qvec::concat(qvec const &v) const {
-	qvec ret(size() + v.size(), 0.0);
-	int index = 0;
+  qvec ret(size() + v.size(), 0.0);
+  int index = 0;
 
-	for (int i = 0; i < size(); i++) {
-		ret.set(index++, (*this)[i]);
-	}
+  for (int i = 0; i < size(); i++) {
+    ret.set(index++, (*this)[i]);
+  }
 
-	for (int i = 0; i < v.size(); i++) {
-		ret.set(index++, v[i]);
-	}
+  for (int i = 0; i < v.size(); i++) {
+    ret.set(index++, v[i]);
+  }
 
-	return ret;
+  return ret;
 }
 
 
@@ -246,7 +245,6 @@ qvec qmatrix::mul(qvec const &v) const {
   assert(m_rows > 0);
   assert(m_buf_cols > 0);
   assert((m_buf_cols % 16) == 0);      // Inner dimension must be multiple of 16
-  //warn << "mul(qvec) arr: "   << arr().dump();
 
   timers.start("qmatrix::mul(qvec)");
 
@@ -255,23 +253,23 @@ qvec qmatrix::mul(qvec const &v) const {
 
   timers.stop("qmatrix::mul(qvec)");
 
-	// TEST
-	qvec vtest;
-	if (false) {
-		// Adds 80 seconds to runtime for 300 epochs
+  // TEST
+  qvec vtest;
+  if (false) {
+    // Adds 80 seconds to runtime for 300 epochs
 
     vtest = mul((avec const &) v);
-		if (!same(src(vtest), src(ret), -1, false /*display*/)) {
-	    //warn << "mul(qvec) v: "   << v.dump();
-	    //warn << "v:    "   << v.dump_dim();
-	    //warn << "this: "   << dump_dim();
-			warn << "ret: "   << ret.dump();
-			warn << "vtest: " << vtest.dump();
-			assert(false);
-		//} else {
-		//	warn << "mul(qvec) test checks out";
-		}
-	}
+    if (!same(src(vtest), src(ret), -1, false /*display*/)) {
+      //warn << "mul(qvec) v: "   << v.dump();
+      //warn << "v:    "   << v.dump_dim();
+      //warn << "this: "   << dump_dim();
+      warn << "ret: "   << ret.dump();
+      warn << "vtest: " << vtest.dump();
+      assert(false);
+    //} else {
+    //  warn << "mul(qvec) test checks out";
+    }
+  }
 
   return ret;
 }
@@ -285,39 +283,33 @@ qvec qmatrix::mul(qvec const &v) const {
  *    qvec ret = (W.mul(x) + b).sigmoid();
  */
 void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const &b) {
-	assert(W.cols() == x.size());
-	assert(W.rows() % 16 == 0);
-	timers.start("forward_gate_update qpu");
-	//qmatrix tmp_W(W.rows(), W.cols());
-	//tmp_W.arr().fill(0.0);
+  assert(W.cols() == x.size());
+  assert(W.rows() % 16 == 0);
+  timers.start("forward_gate_update qpu");
 
-	qpu::forward_gate_update().load(
-	  &x.arr(), &W.arr(), &b.arr(), &ret.arr(), W.buf_cols()/16, x.size()
-	).run();
+  qpu::forward_gate_update().load(
+    &x.arr(), &W.arr(), &b.arr(), &ret.arr(), W.buf_cols()/16, x.size()
+  ).run();
 
-	timers.stop("forward_gate_update qpu");
+  timers.stop("forward_gate_update qpu");
 
-	if (false) { // Working!
-  	timers.start("forward_gate_update steps");
+  if (false) {  // Working!
+    timers.start("forward_gate_update steps");
     qvec vtest = (W.mul(x) + b).sigmoid();
-    //qvec vtest = (W.mul((avec const &) x) + (avec const &) b).sigmoid();
-	  timers.stop("forward_gate_update steps");
+    timers.stop("forward_gate_update steps");
 
-		if (!same(src(ret), src(vtest), /* 23 */ 2, false)) {
-	    warn << "forward_gate_update:\n"
-	         //<< "  W    : " << W.dump_dim() << "\n"
-	         //<< "  W    : " << W.dump()     << "\n"
-	         // << "tmp_W  : " << tmp_W.dump() << "\n"
-	         << "  x    : " << x.dump()     << "\n"
-	         << "  b    : " << b.dump()     << "\n"
-	         << "  vtest: " << vtest.dump() << "\n"
-	         << "  ret  : " << ret.dump();
-	    //warn << "tmp  : " << tmp.dump();
-		  assert(false);
-		//} else {
-		//	warn << "forward_gate_update checks out";
-		}
-	}
+    if (!same(src(ret), src(vtest), /* 23 */ 2, false)) {
+      warn << "forward_gate_update:\n"
+           //<< "  W    : " << W.dump_dim() << "\n"
+           << "  x    : " << x.dump()     << "\n"
+           << "  b    : " << b.dump()     << "\n"
+           << "  vtest: " << vtest.dump() << "\n"
+           << "  ret  : " << ret.dump();
+      assert(false);
+    //} else {
+    //  warn << "forward_gate_update checks out";
+    }
+  }
 }
 
 
