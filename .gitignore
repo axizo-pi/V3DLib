@@ -13,6 +13,7 @@ obj*
 *_code.txt
 *_kernel.cpp
 /*.txt
+tetris
 github
 generated
 **/lstmcpp/lstm

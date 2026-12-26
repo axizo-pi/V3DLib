@@ -83,17 +83,6 @@ Action key_to_action(std::string &in) {
 }
 
 
-void userInput(Action action) {
-	switch(action) {
-	 case LEFT:   g.move(-1, 0);        break;
-	 case RIGHT:  g.move( 1, 0);        break;
-	 case ROTATE: g.rotate();           break;
-	 case DROP:   while (g.move(0, 1)); break;
-   default: assert(false);
-  }
-}
-
-
 void input() {
 	std::string in;
 
@@ -103,19 +92,8 @@ void input() {
       in.push_back(key);
 		}
 
-    Action action = key_to_action(in);
-
-		assert(action != NONE);
-		if (action == QUIT) {
-			gameover = true;
-			break;
-		}
-
-		if (action != UNKNOWN) {
-			userInput(action);
-			g.block_draw();
-	    move_to(1, 25);
-		}
+    Action act = key_to_action(in);
+		g.action(act);
 	}
 }
 

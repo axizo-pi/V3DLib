@@ -2,6 +2,7 @@
 #include <string>
 #include <iostream>
 #include <sstream>
+#include <cassert>
 
 using namespace std;
 
@@ -154,4 +155,22 @@ void Game::step() {
   remove_full_rows();
   spawnBlock();
 	display();
+}
+
+
+void Game::action(Action in_action) {
+	assert(in_action != NONE);
+
+	switch(in_action) {
+	 case UNKNOWN: /* Ignore */        return;
+	 case QUIT:    gameover = true;    return;
+	 case LEFT:    move(-1, 0);        break;
+	 case RIGHT:   move( 1, 0);        break;
+	 case ROTATE:  rotate();           break;
+	 case DROP:    while (move(0, 1)); break;
+   default:      assert(false);
+  }
+
+	block_draw();
+	move_to(1, 25);
 }

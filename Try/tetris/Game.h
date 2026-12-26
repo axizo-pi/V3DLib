@@ -10,8 +10,7 @@ struct Game : public State {
   void init();
   void step();
   void block_draw() { block.draw(x, y); }
-	bool move(int rel_x, int rel_y) { return block.move(rel_x, rel_y, *this); }
-	void rotate() { block.rotate(*this); }
+  void action(Action in_action);
 
 private:	
   Block block;
@@ -25,6 +24,9 @@ private:
   int full_rows() const { return m_full_rows; }
   void display_field() const;
   void display();
+
+	bool move(int rel_x, int rel_y) { return block.move(rel_x, rel_y, *this); }
+	void rotate() { block.rotate(*this); }
 };
 
 
