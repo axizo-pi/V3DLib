@@ -27,8 +27,10 @@ LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hi
   Wc.init_random();
   Wo.init_random();
 
+	// Required to be init'd for combined forward kernel
   f_t = qvec(hidden_size, 0.0);
   i_t = qvec(hidden_size, 0.0);
+  o_t = qvec(hidden_size, 0.0);
 
   timers.stop("ctor LSTMCell");
 }
@@ -55,12 +57,15 @@ void LSTMCell::forward(qvec const &in_x, qvec &h, qvec &c) {
 //f_t     = (Wf.mul(x_h) + bf).sigmoid();            // Forget gate
 	forward_gate_update(f_t, Wf, x_h, bf);             // Works well
 
-  i_t     = (Wi.mul(x_h) + bi).sigmoid();            // Input gate
-//forward_gate_update(i_t, Wi, x_h, bi);             // Works crappily
+//i_t     = (Wi.mul(x_h) + bi).sigmoid();            // Input gate
+  forward_gate_update(i_t, Wi, x_h, bi);             // Works crappily
 
   c_tilde = (Wc.mul(x_h) + bc).tanh_custom();        // Cell state candidate
   c_t     = (f_t.mult(c_prev) + i_t.mult(c_tilde));  // Cell state update
-  o_t     = (Wo.mul(x_h) + bo).sigmoid();            // Output gate
+
+//  o_t     = (Wo.mul(x_h) + bo).sigmoid();            // Output gate
+  forward_gate_update(o_t, Wo, x_h, bo);             // Works crappily
+
   h_t     = o_t.mult(c_t.tanh_custom());             // Hidden state
 
 	timers.stop("forward");

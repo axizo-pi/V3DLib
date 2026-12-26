@@ -28,6 +28,7 @@
  *   20261219 pi5: 138.454957s - started qpu conversion
  *            pi5: 143.555408s - interim, includes result tests
  *   20261225 pi5: 129.515110s - first single usage of forward_gate_update() combined kernel
+ *   20261226 pi5: 121.303858  - forward_gate_update() combined kernel working, fully used
  */
 #include "lstm.h"
 #include "qmatrix.h"

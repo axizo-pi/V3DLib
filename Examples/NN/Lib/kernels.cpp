@@ -4,6 +4,44 @@
 namespace partial {
 
 /**
+ * @brief Calculate 16 consecutive output rows of a matrix-vector calculation.
+ *
+ * The result fits and is put in a Float vector.
+ */
+void mult_vec_rows(
+	Float      &result,
+	Float::Ptr &in_mat,
+	Float::Ptr &in_vec,
+	Int &block_cols,
+	Int &first_row
+) {
+  Int mat_offset = 4*16*block_cols;
+
+	result = 0.0f;
+
+  For (Int r = 0, r < 16, r++)
+    Float tmp = 0.0f;
+
+    Float::Ptr mat = in_mat;
+    mat.offset((first_row + r)*mat_offset);
+    Float::Ptr vec = in_vec;
+
+    For (Int m = 0, m < block_cols, m++)
+      tmp += (*mat) * (*vec);
+      mat.inc();
+      vec.inc();
+    End
+
+    rotate_sum(tmp, tmp);
+
+    Where (index() == (r & 0xf))
+      result = tmp;
+    End
+	End
+}
+
+
+/**
  * @brief Multiply matrix mat with vector input.
  *
  * Exposed for combined kernels.
@@ -36,10 +74,23 @@ void mult_vec(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, In
     Where (index() == (n & 0xf))
       res = tmp;
     End
-
   End
 
   *result = res;
+}
+
+
+void mult_vec_2(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N) {
+  Float res = 0;
+
+  For (Int n = 0, n < (N >> 4), n++)
+		Int first_row = n*16;
+    mult_vec_rows(res, mat, input, M, first_row);
+
+    *result = res;
+		result.inc();
+  End
+
 }
 
 
@@ -285,7 +336,8 @@ void matrix_sub_self(Float::Ptr lhs, Float::Ptr rhs, Int N) {
  * @param N       height of matrix
  */
 void mult_vec(Float::Ptr input, Float::Ptr mat, Float::Ptr result, Int M, Int N) {
-	partial::mult_vec(input, mat, result, M, N);
+	//partial::mult_vec(input, mat, result, M, N);
+	partial::mult_vec_2(input, mat, result, M, N);
 }
 
 

@@ -24,7 +24,7 @@ std::unique_ptr<BaseKernel> s_forward_gate_update;
  *    What happened, is that after read, ptr returned garbage.
  *    Sometimes it works perfectly.
  */
-void forward_gate_update(
+MAYBE_UNUSED void forward_gate_update(
 	Float::Ptr input,
 	Float::Ptr mat,
 	Float::Ptr in_b,
@@ -54,6 +54,39 @@ void forward_gate_update(
 	End
 }
 
+
+/**
+ * =================================================
+ * Notes
+ * =====
+ *
+ * 1. **Insight:** Writing to a Float ptr and then using same ptr as input _in the same kernel_
+ *    leads to inacurracies. This has most likely to do with the TMU L2 cache.
+ */
+void forward_gate_update_2(
+	Float::Ptr input,
+	Float::Ptr mat,
+	Float::Ptr b,
+	Float::Ptr result,
+	Int row_blocks,
+	Int rows 
+) {
+	Float bias = 0; // Always 0 for this case
+
+  For (Int r = 0, r < (rows >> 4), r++)
+		Int first_row = r*16;
+	  Float rows_16;
+	  partial::mult_vec_rows(rows_16, mat, input, row_blocks, first_row); 
+
+		Float tmp = rows_16 + *b;
+	  partial::sigmoid_var(tmp, bias);
+
+		*result = tmp;
+	  result.inc();
+	  b.inc();
+	End
+}
+
 } // anon namespace
 
 namespace qpu {
@@ -62,10 +95,12 @@ void init_load() {
   if (done_init) return;
 
   s_mult_vec           .reset(new BaseKernel(compile(kernel::mult_vec       , settings())));
+
   s_matrix_add         .reset(new BaseKernel(compile(kernel::matrix_add     , settings())));
   s_sigmoid            .reset(new BaseKernel(compile(kernel::sigmoid        , settings())));
 
-  s_forward_gate_update.reset(new BaseKernel(compile(::forward_gate_update, settings())));
+  //s_forward_gate_update.reset(new BaseKernel(compile(::forward_gate_update, settings())));
+  s_forward_gate_update.reset(new BaseKernel(compile(::forward_gate_update_2, settings())));
 
 	done_init = true;
 }

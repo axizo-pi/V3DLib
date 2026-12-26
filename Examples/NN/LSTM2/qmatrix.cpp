@@ -277,7 +277,16 @@ qvec qmatrix::mul(qvec const &v) const {
 }
 
 
+/**
+ * @brief Calculates a forward gate step within a single kernel.
+ *
+ * The calculation in constituent steps is:
+ *
+ *    qvec ret = (W.mul(x) + b).sigmoid();
+ */
 void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const &b) {
+	assert(W.cols() == x.size());
+	assert(W.rows() % 16 == 0);
 	timers.start("forward_gate_update qpu");
 	//qmatrix tmp_W(W.rows(), W.cols());
 	//tmp_W.arr().fill(0.0);
@@ -286,14 +295,10 @@ void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const 
 	  &x.arr(), &W.arr(), &b.arr(), &ret.arr(), W.buf_cols()/16, x.size()
 	).run();
 
-	//ret = tmp;
-	//assert(same(src(ret), src(tmp), -1, false));
-
 	timers.stop("forward_gate_update qpu");
 
-	if (true) {
+	if (false) { // Working!
   	timers.start("forward_gate_update steps");
-    //ret = (W.mul(x) + b).sigmoid();
     qvec vtest = (W.mul(x) + b).sigmoid();
     //qvec vtest = (W.mul((avec const &) x) + (avec const &) b).sigmoid();
 	  timers.stop("forward_gate_update steps");
@@ -310,7 +315,7 @@ void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const 
 	    //warn << "tmp  : " << tmp.dump();
 		  assert(false);
 		//} else {
-		//	warn << "same passes";
+		//	warn << "forward_gate_update checks out";
 		}
 	}
 }
