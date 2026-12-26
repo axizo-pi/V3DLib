@@ -6,12 +6,15 @@
 extern bool gameover;
 
 struct Game : public State {
-  Block block;
 
   void init();
   void step();
+  void block_draw() { block.draw(x, y); }
+	bool move(int rel_x, int rel_y) { return block.move(rel_x, rel_y, *this); }
+	void rotate() { block.rotate(*this); }
 
 private:	
+  Block block;
   int m_full_rows = 0;
 
 	int next_full_row();

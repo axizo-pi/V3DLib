@@ -58,7 +58,6 @@ Action key_to_action(std::string &in) {
 	} else {
 		if (in[0] == ESC) {
 		  // Skip unknown ANSI sequences
-			//cout << "ANSI" << endl;
 
 			// Find next ESC
 			int pos = -1;
@@ -86,13 +85,10 @@ Action key_to_action(std::string &in) {
 
 void userInput(Action action) {
 	switch(action) {
-	 case LEFT:   g.block.move(-1, 0, g);  break;
-	 case RIGHT:  g.block.move( 1, 0, g);  break;
-	 case ROTATE: g.block.rotate(g); break;
-	 case DROP: {
-     while (g.block.move(0, 1, g));
-   }
-	 break;
+	 case LEFT:   g.move(-1, 0);        break;
+	 case RIGHT:  g.move( 1, 0);        break;
+	 case ROTATE: g.rotate();           break;
+	 case DROP:   while (g.move(0, 1)); break;
    default: assert(false);
   }
 }
@@ -117,7 +113,7 @@ void input() {
 
 		if (action != UNKNOWN) {
 			userInput(action);
-			g.block.draw(g.x, g.y);
+			g.block_draw();
 	    move_to(1, 25);
 		}
 	}
