@@ -12,7 +12,6 @@ bool done_init = false;
 std::unique_ptr<BaseKernel> s_mult_vec;
 std::unique_ptr<BaseKernel> s_matrix_add;
 std::unique_ptr<BaseKernel> s_sigmoid;
-
 std::unique_ptr<BaseKernel> s_forward_gate_update;
 
 
