@@ -18,6 +18,8 @@ public:
   std::string dump_dim() const;
   std::string dump() const;
 
+  void clip(double min_value, double max_value);
+
 protected:
   void copy(avec const &v);
 };
@@ -35,9 +37,14 @@ public:
 
   std::string dump_dim() const;
   std::string dump() const;
+	bool same(amatrix const &m) const;
 
 protected:
+  void copy(amatrix const &m);
+
   virtual void set(int row, int col, double val) = 0;
 };
+
+void update_layout_gradients(avec &ret, amatrix const &W, avec const &v);
 
 #endif  //  _NN_LSTM2_AMATRIX_H_

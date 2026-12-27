@@ -28,7 +28,8 @@
  *   20261219 pi5: 138.454957s - started qpu conversion
  *            pi5: 143.555408s - interim, includes result tests
  *   20261225 pi5: 129.515110s - first single usage of forward_gate_update() combined kernel
- *   20261226 pi5: 121.303858  - forward_gate_update() combined kernel working, fully used
+ *   20261226 pi5: 121.303858s - forward_gate_update() combined kernel working, fully used
+ *   20261227 pi5: 146.307232s - update_weights to qpu
  */
 #include "LSTMNetwork.h"
 #include "qmatrix.h"
@@ -101,7 +102,7 @@ int lstm_main() {
   int    hidden_size   = 32;
   int    output_size   = 1;
   double learning_rate = 0.01;
-  int    epochs        = 300; //Original: 50;
+  int    epochs        = 50; //300; //Original: 50; 300 gives decent approximate expected values
     
   // Create a simple sine wave dataset for demonstration
   vector<DataSample> training_data;

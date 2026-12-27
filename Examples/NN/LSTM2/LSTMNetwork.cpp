@@ -13,13 +13,13 @@ LSTMNetwork::LSTMNetwork(
   hidden_size(hidden_size),
   output_size(output_size),
   lstm_cell(input_size, hidden_size),
+  // Initialize output layer
+  Wy(output_size, hidden_size),
+  by(output_size, 0.0),
+	// End layers
   learning_rate(learning_rate),
   epochs(epochs)
 {
-  // Initialize output layer
-  Wy = matrix(output_size, hidden_size);
-  by = vec(output_size, 0.0);
-
   Wy.init_random();        
 }
 
@@ -41,7 +41,6 @@ double LSTMNetwork::train(const vector<DataSample>& training_data) {
   for (int epoch = 0; epoch < epochs; epoch++) {
     double epoch_loss = 0.0;
             
-    timers.start("train inner");  // All of time here
     for (auto const &sample : training_data) {
       timers.start("train inner pre");
 
@@ -69,11 +68,19 @@ double LSTMNetwork::train(const vector<DataSample>& training_data) {
       timers.stop("train inner pre");
                 
       // Backpropagation
-      timers.start("train backprop");
-                
+      timers.start("train backprop");  // Most of the time here
+      
+      //			
       // Output layer gradients
+			//
       Wy.update_weights(learning_rate, dy, h);
-      vec dh = Wy.update_layout_gradients(dy);
+			// TODO: qmatrix Wy not working, examine
+      //update_weights(Wy, learning_rate, dy, h);
+
+      //vec dh = Wy.update_layout_gradients(dy);
+      vec dh(Wy.cols(), 0);
+			update_layout_gradients(dh, Wy, dy);
+
       by -= learning_rate * dy;
                 
       // LSTM cell backpropagation
@@ -82,7 +89,6 @@ double LSTMNetwork::train(const vector<DataSample>& training_data) {
 
       timers.stop("train backprop");
     }
-    timers.stop("train inner");
             
     epoch_loss /= (double) training_data.size();
     total_loss = epoch_loss;

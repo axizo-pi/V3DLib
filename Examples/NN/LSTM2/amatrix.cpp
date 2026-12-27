@@ -1,6 +1,5 @@
 #include "amatrix.h"
-#include "debug.h"
-#include "basics.h"
+#include "gglobal.h"
 #include <random>
 #include <iomanip>  // setw()
 #include <sstream>
@@ -104,12 +103,16 @@ void amatrix::init_random() {
 
 
 void amatrix::update_weights(double learning_rate, avec const &df_t, avec const &x_h) {
+	timers.start("amatrix::update_weights");
+
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
       double tmp = get(i, j) - learning_rate * df_t[i] * x_h[j]; // -=
       set(i, j, tmp);
     }
   }
+
+	timers.stop("amatrix::update_weights");
 }
 
 
@@ -117,7 +120,7 @@ std::string amatrix::dump_dim() const {
   std::string ret;
   ret << "rows: " << rows() << ", cols: " << cols();
 
-	if (buf_cols() != cols()) {
+	if (buf_cols() != -1 && buf_cols() != cols()) {
     ret << ", buf_cols: " << buf_cols();
 	}
   return ret;
@@ -155,3 +158,76 @@ std::string amatrix::dump() const {
   ret << "}";
   return ret.str();
 }
+
+
+/**
+ * Timing inconsequential
+ */
+bool amatrix::same(amatrix const &m) const {
+  assert(rows() == m.rows());
+  assert(cols() == m.cols());
+	bool ret = true;
+
+  for (int i = 0; i < (int) rows(); i++) {
+		if (!ret) break;
+
+    for (int j = 0; j < (int) cols(); j++) {
+      if (get(i, j) != m.get(i, j)) {
+				ret = false;
+				break;
+			}
+    }
+  }
+
+	return ret;
+}
+
+
+/**
+ * Timing inconsequential
+ */
+void amatrix::copy(amatrix const &m) {
+  assert(rows() == m.rows());
+  assert(cols() == m.cols());
+
+  for (int i = 0; i < (int) rows(); i++) {
+    for (int j = 0; j < (int) cols(); j++) {
+      set(i, j, m.get(i, j));
+    }
+  }
+}
+
+
+namespace {
+
+/**
+ * @brief Gradient clipping
+ */
+double clip(double value, double min_value, double max_value) {
+  return max(min_value, min(value, max_value));
+}
+
+}  // anon namespace
+
+
+void avec::clip(double min_value, double max_value) {
+  for (int i = 0; i < size(); i++) {
+    set(i, ::clip((*this)[i], min_value, max_value));
+  }
+}
+
+
+void update_layout_gradients(avec &ret, amatrix const &W, avec const &v) {
+	//Log::warn << "ret: " << ret.dump_dim();
+	//Log::warn << "  W: " << W.dump_dim();
+	//Log::warn << "  v: " << v.dump_dim();
+	assert(ret.size() == W.cols());
+
+  for (int i = 0; i < W.rows(); i++) {
+    for (int j = 0; j < W.cols(); j++) {
+      double tmp = ret[j] +  W.get(i, j) * v[i]; // +=
+      ret.set(j, tmp);
+    }
+  }
+}
+

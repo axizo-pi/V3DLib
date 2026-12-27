@@ -13,6 +13,7 @@ std::unique_ptr<BaseKernel> s_mult_vec;
 std::unique_ptr<BaseKernel> s_matrix_add;
 std::unique_ptr<BaseKernel> s_sigmoid;
 std::unique_ptr<BaseKernel> s_forward_gate_update;
+std::unique_ptr<BaseKernel> s_update_weights;
 
 
 /**
@@ -47,6 +48,39 @@ void forward_gate_update(
   End
 }
 
+
+void update_weights(
+	Float::Ptr W,
+	Float::Ptr df_t,
+	Float::Ptr in_x_h,
+	Float learning_rate,
+  Int col_blocks,
+  Int rows
+) {
+	df_t -= index();
+
+  For (Int r = 0, r < rows, r++)
+	  Float::Ptr x_h = in_x_h;
+
+    For (Int c = 0, c < col_blocks, c++)
+		  Float tmp = *W - learning_rate * (*df_t)*(*x_h);
+			*W = tmp;
+		End
+
+		W.inc();
+		df_t++;
+		x_h.inc();
+	End
+/*
+  for (int i = 0; i < rows(); i++) {
+    for (int j = 0; j < cols(); j++) {
+      double tmp = get(i, j) - learning_rate * df_t[i] * x_h[j]; // -=
+      set(i, j, tmp);
+    }
+  }
+*/
+}
+
 } // anon namespace
 
 namespace qpu {
@@ -57,7 +91,8 @@ void init_load() {
   s_mult_vec           .reset(new BaseKernel(compile(kernel::mult_vec       , settings())));
   s_matrix_add         .reset(new BaseKernel(compile(kernel::matrix_add     , settings())));
   s_sigmoid            .reset(new BaseKernel(compile(kernel::sigmoid        , settings())));
-  s_forward_gate_update.reset(new BaseKernel(compile(::forward_gate_update, settings())));
+  s_forward_gate_update.reset(new BaseKernel(compile(::forward_gate_update  , settings())));
+  s_update_weights     .reset(new BaseKernel(compile(::update_weights       , settings())));
 
   done_init = true;
 }
@@ -67,5 +102,6 @@ BaseKernel &mult_vec()            { init_load(); return *s_mult_vec; }
 BaseKernel &matrix_add()          { init_load(); return *s_matrix_add; }  
 BaseKernel &sigmoid()             { init_load(); return *s_sigmoid; }  
 BaseKernel &forward_gate_update() { init_load(); return *s_forward_gate_update; }  
+BaseKernel &update_weights()      { init_load(); return *s_update_weights; }  
 
 } // namespace qpu

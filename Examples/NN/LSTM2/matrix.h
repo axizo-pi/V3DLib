@@ -36,7 +36,6 @@ public:
   vec tanh_custom() const;
   vec dtanh() const;
   vec mult(vec const &v) const;
-  void clip(double min_value, double max_value);
 
   vec concat(vec const &b) const;
 
@@ -56,13 +55,13 @@ public:
 
   matrix() = default;
   matrix(int in_rows, int in_columns) : m_buffer(in_rows, std::vector<double>(in_columns)) {}
+  matrix(amatrix const &m);
 
   int rows() const override { return (int) m_buffer.size(); }
   int cols() const override;
   double get(int row, int col) const { return m_buffer[row][col]; }
 
   vec mul(vec const &v) const;
-  void update_weights(double learning_rate, vec const &df_t, vec const &x_h);
   vec  update_layout_gradients(vec const &v);
 
   std::string dump() const;

@@ -2,37 +2,31 @@
 
 using namespace std;
 
-LSTMCell::LSTMCell(int input_size, int hidden_size) : input_size(input_size), hidden_size(hidden_size) {
-  timers.start("ctor LSTMCell");
+LSTMCell::LSTMCell(int input_size, int hidden_size) :
+	input_size(input_size),
+	hidden_size(hidden_size),
+  Wf(hidden_size, input_size + hidden_size),
+  bf(hidden_size, 1.0), // Initialize biases for the forget gate to 1.0 (common practice)
+  Wi(hidden_size, input_size + hidden_size),
+  bi(hidden_size, 0.0),
+  Wc(hidden_size, input_size + hidden_size),
+  bc(hidden_size, 0.0),
+  Wo(hidden_size, input_size + hidden_size),
+  bo(hidden_size, 0.0),
+  // Required to be init'd for combined forward kernel
+  f_t(hidden_size, 0.0),
+  i_t(hidden_size, 0.0),
+  o_t(hidden_size, 0.0)
+{
+  // unused double scale = 0.1;
 
   //  
   // Initialize weights with small random values
-  // unused double scale = 0.1;
   //  
-  Wf = qmatrix(hidden_size, input_size + hidden_size);
-  bf = qvec(hidden_size, 1.0); // Initialize biases for the forget gate to 1.0 (common practice)
-  Wi = qmatrix(hidden_size, input_size + hidden_size);
-
-  bi = qvec(hidden_size, 0.0);
-        
-  Wc = qmatrix(hidden_size, input_size + hidden_size);
-  bc = qvec(hidden_size, 0.0);
-        
-  Wo = qmatrix(hidden_size, input_size + hidden_size);
-  bo = qvec(hidden_size, 0.0);
-
-  // Initialize with random values
   Wf.init_random();
   Wi.init_random();
   Wc.init_random();
   Wo.init_random();
-
-  // Required to be init'd for combined forward kernel
-  f_t = qvec(hidden_size, 0.0);
-  i_t = qvec(hidden_size, 0.0);
-  o_t = qvec(hidden_size, 0.0);
-
-  timers.stop("ctor LSTMCell");
 }
 
 
@@ -78,51 +72,70 @@ tuple<qvec, qvec, qvec> LSTMCell::backward(
 ) {
   timers.start("backward");
   // Backpropagation through time (BPTT)
+
+	qvec c_tanh = c_t.tanh_custom();
         
   // Gradient of the output gate
-  vec do_t = dh_next.mult(c_t.tanh_custom().mult(o_t.dsigmoid()));
+  qvec do_t = dh_next.mult(c_tanh.mult(o_t.dsigmoid()));
         
   // Gradient of the cell state
-  vec dc_t = dc_next + dh_next.mult(o_t.mult(c_t.tanh_custom().dtanh()));
+  qvec dc_t = dc_next + dh_next.mult(o_t.mult(c_tanh.dtanh()));
         
   // Gradient of the input gate
-  vec di_t = dc_t.mult(c_tilde.mult(i_t.dsigmoid()));
+  qvec di_t = dc_t.mult(c_tilde.mult(i_t.dsigmoid()));
         
   // Gradient of the cell state candidate
-  vec dc_tilde = dc_t.mult(i_t).mult(c_tilde.dtanh());
+  qvec dc_tilde = dc_t.mult(i_t).mult(c_tilde.dtanh());
         
   // Gradient of the forget gate
-  vec df_t = dc_t.mult(c_prev).mult(f_t.dsigmoid());
+  qvec df_t = dc_t.mult(c_prev).mult(f_t.dsigmoid());
         
   // Concatenate x and h_prev for weight gradient computation
-  vec x_h = x_t.concat(h_prev);
+  qvec x_h = x_t.concat(h_prev);
         
   // Gradient clipping to prevent exploding gradients
   do_t.clip(-clip_value, clip_value);
   di_t.clip(-clip_value, clip_value);
   dc_tilde.clip(-clip_value, clip_value);
   df_t.clip(-clip_value, clip_value);
-        
+       
+  //	
   // Update weights using gradients
   // This is a simple implementation of gradient descent
+	//
+  timers.start("backward update");
         
   // Update forget gate weights and biases
-  Wf.update_weights(learning_rate, df_t, x_h);
+  //Wf.update_weights(learning_rate, df_t, x_h);
+  update_weights(Wf, learning_rate, df_t, x_h);
+
   bf -= learning_rate * df_t;
 
   // Update input gate weights and biases
-  Wi.update_weights(learning_rate, di_t, x_h);
+  //Wi.update_weights(learning_rate, di_t, x_h);
+  update_weights(Wi, learning_rate, di_t, x_h);
+
   bi -= learning_rate * di_t;
         
   // Update cell state candidate weights and biases
-  Wc.update_weights(learning_rate, dc_tilde, x_h);
+  //Wc.update_weights(learning_rate, dc_tilde, x_h);
+  update_weights(Wc, learning_rate, dc_tilde, x_h);
+
   bc -= learning_rate * dc_tilde;
 
   // Update output gate weights and biases
-  Wo.update_weights(learning_rate, do_t, x_h);
+  //Wo.update_weights(learning_rate, do_t, x_h);
+  update_weights(Wo, learning_rate, do_t, x_h);
+
   bo -= learning_rate * do_t;
-        
+
+  timers.stop("backward update");
+  
+  //	
   // Compute gradients with respect to inputs for backpropagation to earlier layers
+	//
+  timers.start("backward compute");
+
   vec dx_t(input_size, 0.0);
   vec dh_prev(hidden_size, 0.0);
   vec dc_prev = dc_t.mult(f_t); // Gradient of previous cell state
@@ -142,6 +155,7 @@ tuple<qvec, qvec, qvec> LSTMCell::backward(
     }
   }
         
+  timers.stop("backward compute");
   timers.stop("backward");
   return {dx_t, dh_prev, dc_prev};
 }

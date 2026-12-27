@@ -15,6 +15,7 @@ BaseKernel &sigmoid();
 
 // Derived kernels
 BaseKernel &forward_gate_update();
+BaseKernel &update_weights();
 
 } // namespace qpu
 

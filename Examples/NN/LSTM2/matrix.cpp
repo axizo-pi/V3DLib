@@ -3,6 +3,7 @@
 #include "basics.h"
 #include "Timer.h"
 #include "debug.h"
+#include "Log.h"
 
 using namespace std;
 
@@ -67,25 +68,6 @@ vector<double> dtanh_vec(const vector<double>& v) {
 
 
 /**
- * @brief Gradient clipping
- */
-double clip(double value, double min_value, double max_value) {
-  return max(min_value, min(value, max_value));
-}
-
-
-vector<double> clip(const vector<double>& v, double min_value, double max_value) {
-  vector<double> result(v.size());
-
-  for (size_t i = 0; i < v.size(); i++) {
-    result[i] = clip(v[i], min_value, max_value);
-  }
-
-  return result;
-}
-
-
-/**
  * @brief Vector concatenation
  */
 vector<double> concat(const vector<double>& a, const vector<double>& b) {
@@ -125,7 +107,9 @@ vec vec::mult(vec const &v) const {
 
 
 vec vec::tanh_custom() const {
+	timers.start("vec::tanh");
   vec ret = ::tanh_custom(m_buffer);
+	timers.stop("vec::tanh");
   return ret;
 }
 
@@ -196,11 +180,6 @@ vec vec::operator*(double val) const {
 }
 
 
-void vec::clip(double min_value, double max_value) {
-  m_buffer = ::clip(m_buffer, min_value, max_value);
-}
-
-
 vec vec::concat(vec const &b) const {
   return ::concat(m_buffer, b.m_buffer);
 }
@@ -232,13 +211,7 @@ vec operator*(double val, vec const &v) {
 // Class matrix
 //////////////////////////////////////////////////////////////
 
-void matrix::update_weights(double learning_rate, vec const &df_t, vec const &x_h) {
-  for (int i = 0; i < rows(); i++) {
-    for (int j = 0; j < cols(); j++) {
-      m_buffer[i][j] -= learning_rate * df_t[i] * x_h[j];
-    }
-  }
-}
+matrix::matrix(amatrix const &m) : matrix(m.rows(), m.cols()) { copy(m); }
 
 
 /**

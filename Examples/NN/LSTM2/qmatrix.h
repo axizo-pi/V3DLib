@@ -30,6 +30,7 @@ public:
   qvec() = default;
   explicit qvec(int in_size, double init);
   qvec(avec const &v);
+  qvec(qvec const &v);
 
   int size() const override { return m_size; }
   int buf_cols() const override { return m_buffer.size(); }
@@ -87,5 +88,6 @@ private:
 
 
 void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const &b);
+void update_weights(qmatrix &W, double learning_rate, qvec const &df_t, qvec const &x_h);
 
 #endif  // _NN_LSTM2_QMATRIX_H_
