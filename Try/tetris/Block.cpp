@@ -78,19 +78,19 @@ void Block::fill() {
 
 
 bool Block::hit_bottom(int rel_x, int rel_y, State const &s) const {
-	int x2 = s.x + rel_x;
-	int y2 = s.y + rel_y;
+  int x2 = s.x + rel_x;
+  int y2 = s.y + rel_y;
 
   for (int i = 0; i < DIM; i++) {
     for (int j = 0; j < DIM; j++) {
 
       if (arr[i][j] != 0) {
-			  if ( 0 > (y2 + i) || (y2 + i) >= HEIGHT) {
-					cout << "hit bottom" << endl;
-					return true;
-				}
+        if ( 0 > (y2 + i) || (y2 + i) >= HEIGHT) {
+          //cout << "hit bottom" << endl;
+          return true;
+        }
 
-				if (s.field[y2 + i][x2 + j]) return true;
+        if (s.field[y2 + i][x2 + j]) return true;
       }
     }
   }
@@ -101,26 +101,26 @@ bool Block::hit_bottom(int rel_x, int rel_y, State const &s) const {
 bool Block::collides(int rel_x, int rel_y, State const &s) const {
   if (hit_bottom(rel_x, rel_y, s)) return true;
 
-	int x2 = s.x + rel_x;
-	int y2 = s.y + rel_y;
+  int x2 = s.x + rel_x;
+  int y2 = s.y + rel_y;
 
   for (int i = 0; i < DIM; i++) {
     for (int j = 0; j < DIM; j++) {
 
       if (arr[i][j] != 0) {
-			  if ( 0 > (x2 + j) || (x2 + j) >= WIDTH) {
-					cout << "collides width" << endl;
-					return true;
-				}
-			 	if (s.field[y2 + i][x2 + j] != 0) {
-					cout << "collides cell" << endl;
-					return true;
-				}
+        if (0 > (x2 + j) || (x2 + j) >= WIDTH) {
+          //cout << "collides width" << endl;
+          return true;
+        }
+         if (s.field[y2 + i][x2 + j] != 0) {
+          cout << "collides cell" << endl;
+          return true;
+        }
       }
     }
   }
 
-	return false;
+  return false;
 }
 
 
@@ -131,17 +131,17 @@ bool Block::move(int rel_x, int rel_y, State &s) {
   s.x += rel_x;
   s.y += rel_y;
 
-	return true;
+  return true;
 }
 
 
 bool Block::rotate(State const &s) {
-	Buffer tmp(4,4);
+  Buffer tmp(4,4);
 
-	//Save temporary block
-	tmp = arr;
+  //Save temporary block
+  tmp = arr;
 
-	// Rotate
+  // Rotate
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
       arr[i][j] = tmp[j][3 - i];
@@ -149,8 +149,8 @@ bool Block::rotate(State const &s) {
   }
 
   if (collides(0, 0, s)) {
-	  // Stop if it overlaps
-	  arr = tmp;
+    // Stop if it overlaps
+    arr = tmp;
     return true;
   }
 
@@ -159,31 +159,31 @@ bool Block::rotate(State const &s) {
 
 
 void Block::finalize(State &s) {
-	cout << "finalizing" << endl;
+  //cout << "finalizing" << endl;
 
   for (int i = 0; i < DIM; i++) {
     for (int j = 0; j < DIM; j++) {
-			if (arr[i][j] != 0) {
+      if (arr[i][j] != 0) {
         s.field[s.y + i][s.x + j] = 1;
-			}
+      }
     }
   }
 }
 
 
 void Block::draw(int x, int y) const {
-	std::ostringstream s;
+  std::ostringstream s;
 
   for (int i = 0; i < 4; i++) {
     s << move_to_str(x + 1, y + i);
     for (int j = 0; j < 4; j++) {
       if (arr[i][j]) {
         s << '#';
-			} else {
-				s << CURSOR_RIGHT;
-			}
+      } else {
+        s << CURSOR_RIGHT;
+      }
     }
   }
 
-	cout << s.str() << flush;
+  cout << s.str() << flush;
 }

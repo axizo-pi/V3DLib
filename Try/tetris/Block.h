@@ -8,10 +8,11 @@ const int HEIGHT = 19;
 
 struct State {
   State(): field(HEIGHT, WIDTH) {}
+	State (State const &rhs) : x(rhs.x), y(rhs.y), field(rhs.field) {}
 
-  Buffer field;
-  int y = 0; 
   int x = 4;
+  int y = 0; 
+  Buffer field;
 };
 
 

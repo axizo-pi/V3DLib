@@ -12,13 +12,13 @@ extern const std::string ARROW_UP;
 extern const std::string ARROW_DOWN;
 
 enum Action {
-	NONE,
-	QUIT,
-	LEFT,
-	RIGHT,
-	ROTATE,
-	DROP,
-	UNKNOWN
+  NONE,
+  QUIT,
+  LEFT,
+  RIGHT,
+  ROTATE,
+  DROP,
+  UNKNOWN
 };
 
 void topleft();

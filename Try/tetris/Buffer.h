@@ -7,6 +7,7 @@ class Buffer {
 public:	
 
 Buffer(int rows, int cols);
+Buffer(Buffer const &rhs);
 void clear();
 
 std::string dump_dim() const;

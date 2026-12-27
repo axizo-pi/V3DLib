@@ -15,105 +15,105 @@
 using namespace std;
 
 void clear() {
-	//cout << CLS << flush;
-	system("clear");        // This clears the entire screen
+  //cout << CLS << flush;
+  system("clear");        // This clears the entire screen
 }
 
 Game g;
 
 
 Action key_to_action(std::string &in) {
-	if (in.empty()) return NONE;
-	Action ret = UNKNOWN;
-	int width = -1;
+  if (in.empty()) return NONE;
+  Action ret = UNKNOWN;
+  int width = -1;
 
-	auto disp_unknown = [] (std::string const &in) {
-		if (in.empty()) return;
+  auto disp_unknown = [] (std::string const &in) {
+    if (in.empty()) return;
 
-		std::ostringstream s;
+    std::ostringstream s;
 
-		for (int i = 0; i < (int) in.size(); i++) {
-			if (i > 0) s << ", ";
-			int c = in[i];
-			s << c;
-		}
+    for (int i = 0; i < (int) in.size(); i++) {
+      if (i > 0) s << ", ";
+      int c = in[i];
+      s << c;
+    }
 
     std::cout << "Unknown(" << in.size() <<"): {" << s.str() << "}" << std::endl;
-	};
+  };
 
-	if (in == "q")                { ret = QUIT;   width = 1;
-	} else if (in == "a")         { ret = LEFT;   width = 1;
-	} else if (in == ARROW_LEFT)  { ret = LEFT;   width = 3;
-	} else if (in == "d")         { ret = RIGHT;  width = 1;
-	} else if (in == ARROW_RIGHT) { ret = RIGHT;  width = 3;
-	} else if (in == "s")         { ret = ROTATE; width = 1;
-	} else if (in == ARROW_UP)    { ret = ROTATE; width = 3;
-	} else if (in == " ")         { ret = DROP;   width = 1;
-	} else if (in == ARROW_DOWN)  { ret = DROP;   width = 3;
+  if (in == "q")                { ret = QUIT;   width = 1;
+  } else if (in == "a")         { ret = LEFT;   width = 1;
+  } else if (in == ARROW_LEFT)  { ret = LEFT;   width = 3;
+  } else if (in == "d")         { ret = RIGHT;  width = 1;
+  } else if (in == ARROW_RIGHT) { ret = RIGHT;  width = 3;
+  } else if (in == "s")         { ret = ROTATE; width = 1;
+  } else if (in == ARROW_UP)    { ret = ROTATE; width = 3;
+  } else if (in == " ")         { ret = DROP;   width = 1;
+  } else if (in == ARROW_DOWN)  { ret = DROP;   width = 3;
   }
 
   if (width != -1) {
-		assert(ret != UNKNOWN);
-		in = in.substr(width);
-	} else {
-		if (in[0] == ESC) {
-		  // Skip unknown ANSI sequences
+    assert(ret != UNKNOWN);
+    in = in.substr(width);
+  } else {
+    if (in[0] == ESC) {
+      // Skip unknown ANSI sequences
 
-			// Find next ESC
-			int pos = -1;
-			for (int i = 1; i < (int) in.size(); ++i) {
-				if (in[i] == ESC) {
-					pos = i;
-					break;
-				}
-			}
+      // Find next ESC
+      int pos = -1;
+      for (int i = 1; i < (int) in.size(); ++i) {
+        if (in[i] == ESC) {
+          pos = i;
+          break;
+        }
+      }
 
-			if (pos != -1) {
-				//cout << "next ESC at: " << pos << endl;
-		    in = in.substr(pos);
-			}
-		} else {
-			// Skip Unknown character
-	    in = in.substr(1);
-		  disp_unknown(in);
-		}
-	}
+      if (pos != -1) {
+        //cout << "next ESC at: " << pos << endl;
+        in = in.substr(pos);
+      }
+    } else {
+      // Skip Unknown character
+      in = in.substr(1);
+      disp_unknown(in);
+    }
+  }
 
-	return ret;
+  return ret;
 }
 
 
 void input() {
-	std::string in;
+  std::string in;
 
-	while (_kbhit() || !in.empty()) {
-		if (_kbhit()) {
+  while (_kbhit() || !in.empty()) {
+    if (_kbhit()) {
       char key = _getch();
       in.push_back(key);
-		}
+    }
 
     Action act = key_to_action(in);
-		g.action(act);
-	}
+    g.action(act);
+  }
 }
 
 
 int main() {
-	// Init
-	enable_conio_mode();
-	clear();
-	cout << HIDE_CURSOR;
-	g.init();
+  // Init
+  enable_conio_mode();
+  clear();
+  cout << HIDE_CURSOR;
+  g.init();
 
-	// Game Loop
+  // Game Loop
   while (!gameover) { 
-		input();
-		g.step();
-	  std::this_thread::sleep_for(std::chrono::milliseconds(800));
+    input();
+    g.step();
+    std::this_thread::sleep_for(std::chrono::milliseconds(800));
   }
 
-	// Cleanup
-	disable_conio_mode();
-	cout << SHOW_CURSOR;
+  // Cleanup
+  disable_conio_mode();
+  cout << SHOW_CURSOR;
   return 0;
 }

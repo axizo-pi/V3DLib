@@ -6,17 +6,21 @@
 extern bool gameover;
 
 struct Game : public State {
+	Game() = default;
+	//Game(Game const &rhs);
 
   void init();
   void step();
-  void block_draw() { block.draw(x, y); }
   void action(Action in_action);
+  void best();
 
-private:	
+	std::string block_dump() const { return block.arr.dump(); }  // Debug
+
+private:  
   Block block;
-  int m_full_rows = 0;
+  int   m_full_rows = 0;
 
-	int next_full_row();
+  int next_full_row();
   void remove_full_rows();
   void spawnBlock();
   void makeBlocks();
@@ -25,8 +29,11 @@ private:
   void display_field() const;
   void display();
 
-	bool move(int rel_x, int rel_y) { return block.move(rel_x, rel_y, *this); }
-	void rotate() { block.rotate(*this); }
+  void block_draw() { block.draw(x, y); }
+  bool move(int rel_x, int rel_y) { return block.move(rel_x, rel_y, *this); }
+  void rotate(int count = 1);
+  void drop() { while (move(0, 1)); }
+	void fix_block();
 };
 
 

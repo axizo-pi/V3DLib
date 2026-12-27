@@ -21,16 +21,16 @@ const string ARROW_DOWN   = {27, 91, 66};
 
 
 void topleft() {
-	cout << MOVE_TOPLEFT << flush;
+  cout << MOVE_TOPLEFT << flush;
 }
 
 std::string move_to_str(int x, int y) {
-	std::ostringstream s;
+  std::ostringstream s;
   s << ESC << '[' << (y + 1) << ';' << (x + 1) << 'H';
-	return s.str();
+  return s.str();
 }
 
 
 void move_to(int x, int y) {
-	cout << move_to_str(x, y);
+  cout << move_to_str(x, y);
 }
