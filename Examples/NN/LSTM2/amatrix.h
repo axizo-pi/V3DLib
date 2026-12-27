@@ -37,7 +37,7 @@ public:
 
   std::string dump_dim() const;
   std::string dump() const;
-	bool same(amatrix const &m) const;
+  bool same(amatrix const &m) const;
 
 protected:
   void copy(amatrix const &m);

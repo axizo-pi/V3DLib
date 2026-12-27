@@ -107,9 +107,9 @@ vec vec::mult(vec const &v) const {
 
 
 vec vec::tanh_custom() const {
-	timers.start("vec::tanh");
+  timers.start("vec::tanh");
   vec ret = ::tanh_custom(m_buffer);
-	timers.stop("vec::tanh");
+  timers.stop("vec::tanh");
   return ret;
 }
 

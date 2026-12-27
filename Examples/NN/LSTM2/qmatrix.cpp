@@ -62,7 +62,7 @@ qvec::qvec(avec const &v) : qvec(v.size(), 0.0) {
  * 14x faster than ctor(avec). Timing insignificant anyway
  */
 qvec::qvec(qvec const &v) : qvec(v.size(), 0.0) {
-	arr().copyFrom(v.arr());
+  arr().copyFrom(v.arr());
 }
 
 
@@ -162,14 +162,14 @@ void qvec::set(int index, double val) {
 
 
 qvec qvec::tanh_custom() const {
-	timers.start("qvec::tanh");
+  timers.start("qvec::tanh");
   qvec ret(size(), 0.0);
 
   for (int i = 0; i < size(); i++) {
     ret.set(i, tanh((*this)[i]));
   }
 
-	timers.stop("qvec::tanh");
+  timers.stop("qvec::tanh");
   return ret;
 }
 
@@ -332,24 +332,24 @@ void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const 
 
 
 void update_weights(qmatrix &W, double learning_rate, qvec const &df_t, qvec const &x_h) {
-	qmatrix W_test(W);
-	timers.start("qmatrix::update_weights");
+  qmatrix W_test(W);
+  timers.start("qmatrix::update_weights");
 
-	// Paranoia: Worked on first go, something must be wrong
-	qpu::update_weights().load(
-	  &W.arr(),
-		&df_t.arr(),
-		&x_h.arr(),
-		(float) learning_rate,
-		W.buf_cols(),
-		W.rows()
+  // Paranoia: Worked on first go, something must be wrong
+  qpu::update_weights().load(
+    &W.arr(),
+    &df_t.arr(),
+    &x_h.arr(),
+    (float) learning_rate,
+    W.buf_cols(),
+    W.rows()
   ).run(); 
 
-	timers.stop("qmatrix::update_weights");
+  timers.stop("qmatrix::update_weights");
 
-	// TEST
-	if (false) { // Working
+  // TEST
+  if (false) { // Working
     W_test.update_weights(learning_rate, (avec &) df_t, (avec &) x_h);
     assert(same(src(W), src(W_test), -1, false));
-	}
+  }
 }

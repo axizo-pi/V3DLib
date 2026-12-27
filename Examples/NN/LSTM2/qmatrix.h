@@ -17,7 +17,7 @@ public:
   inline void set_add(int i, float val) { (*m_arr)[i] += val; }
 
 private:
-	int m_size = -1;
+  int m_size = -1;
   std::shared_ptr<V3DLib::Float::Array> m_arr;
 };
 

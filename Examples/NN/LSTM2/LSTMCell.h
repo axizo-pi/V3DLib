@@ -40,7 +40,7 @@ public:
 
   void forward(qvec const &in_x, qvec &h, qvec &c);
 
-	std::tuple<qvec, qvec, qvec> backward(
+  std::tuple<qvec, qvec, qvec> backward(
     qvec const &dh_next, 
     qvec const &dc_next, 
     double learning_rate, 

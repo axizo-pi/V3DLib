@@ -58,9 +58,9 @@ std::string avec::dump_dim() const {
   std::string ret;
   ret << "size: " << size();
 
-	if (buf_cols() != -1) {
-		ret << ", buf size: " << buf_cols();
-	}
+  if (buf_cols() != -1) {
+    ret << ", buf size: " << buf_cols();
+  }
   return ret;
 }
 
@@ -69,18 +69,18 @@ std::string avec::dump() const {
   std::ostringstream ret;
   ret << "(" << size() << ") { ";
 
-	bool multiline = (size() > 16);
+  bool multiline = (size() > 16);
 
-	ret << std::defaultfloat;           // Selects shortest representation
+  ret << std::defaultfloat;           // Selects shortest representation
   for (int i = 0; i < size(); ++i) {
-		if (i > 0) ret << ", ";
-		if (multiline && (i % 16 == 0)) ret << "\n    ";
+    if (i > 0) ret << ", ";
+    if (multiline && (i % 16 == 0)) ret << "\n    ";
 
     auto const &e = (*this)[i];
     ret << e;
   }
 
-	if (multiline) ret << "\n  ";
+  if (multiline) ret << "\n  ";
   ret << "}";
   return ret.str();
 }
@@ -103,7 +103,7 @@ void amatrix::init_random() {
 
 
 void amatrix::update_weights(double learning_rate, avec const &df_t, avec const &x_h) {
-	timers.start("amatrix::update_weights");
+  timers.start("amatrix::update_weights");
 
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {
@@ -112,7 +112,7 @@ void amatrix::update_weights(double learning_rate, avec const &df_t, avec const 
     }
   }
 
-	timers.stop("amatrix::update_weights");
+  timers.stop("amatrix::update_weights");
 }
 
 
@@ -120,41 +120,41 @@ std::string amatrix::dump_dim() const {
   std::string ret;
   ret << "rows: " << rows() << ", cols: " << cols();
 
-	if (buf_cols() != -1 && buf_cols() != cols()) {
+  if (buf_cols() != -1 && buf_cols() != cols()) {
     ret << ", buf_cols: " << buf_cols();
-	}
+  }
   return ret;
 }
 
 
 std::string amatrix::dump() const {
-	std::string tmp;
-	tmp << rows();
-	int width = (int) tmp.size();
+  std::string tmp;
+  tmp << rows();
+  int width = (int) tmp.size();
 
   std::ostringstream ret;
   ret << "(" << dump_dim() << ") {\n    ";
 
-	ret << std::defaultfloat;           // Selects shortest representation
+  ret << std::defaultfloat;           // Selects shortest representation
 
   for (int r = 0; r < rows(); ++r) {
-		ret << setw(width) << r << ": {";
+    ret << setw(width) << r << ": {";
 
     for (int c = 0; c < cols(); ++c) {
-		  if (c > 0) ret << ", ";
+      if (c > 0) ret << ", ";
 
       auto const &e = get(r, c);
       ret << e;
-		}
+    }
 
-	  ret << "}";
-		if (r < rows() -1) {
-		  ret << ",\n    ";
-		}
-	}
+    ret << "}";
+    if (r < rows() -1) {
+      ret << ",\n    ";
+    }
+  }
 
 
-	ret << "\n  ";
+  ret << "\n  ";
   ret << "}";
   return ret.str();
 }
@@ -166,20 +166,20 @@ std::string amatrix::dump() const {
 bool amatrix::same(amatrix const &m) const {
   assert(rows() == m.rows());
   assert(cols() == m.cols());
-	bool ret = true;
+  bool ret = true;
 
   for (int i = 0; i < (int) rows(); i++) {
-		if (!ret) break;
+    if (!ret) break;
 
     for (int j = 0; j < (int) cols(); j++) {
       if (get(i, j) != m.get(i, j)) {
-				ret = false;
-				break;
-			}
+        ret = false;
+        break;
+      }
     }
   }
 
-	return ret;
+  return ret;
 }
 
 
@@ -218,10 +218,10 @@ void avec::clip(double min_value, double max_value) {
 
 
 void update_layout_gradients(avec &ret, amatrix const &W, avec const &v) {
-	//Log::warn << "ret: " << ret.dump_dim();
-	//Log::warn << "  W: " << W.dump_dim();
-	//Log::warn << "  v: " << v.dump_dim();
-	assert(ret.size() == W.cols());
+  //Log::warn << "ret: " << ret.dump_dim();
+  //Log::warn << "  W: " << W.dump_dim();
+  //Log::warn << "  v: " << v.dump_dim();
+  assert(ret.size() == W.cols());
 
   for (int i = 0; i < W.rows(); i++) {
     for (int j = 0; j < W.cols(); j++) {

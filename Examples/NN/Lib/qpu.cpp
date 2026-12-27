@@ -50,27 +50,27 @@ void forward_gate_update(
 
 
 void update_weights(
-	Float::Ptr W,
-	Float::Ptr df_t,
-	Float::Ptr in_x_h,
-	Float learning_rate,
+  Float::Ptr W,
+  Float::Ptr df_t,
+  Float::Ptr in_x_h,
+  Float learning_rate,
   Int col_blocks,
   Int rows
 ) {
-	df_t -= index();
+  df_t -= index();
 
   For (Int r = 0, r < rows, r++)
-	  Float::Ptr x_h = in_x_h;
+    Float::Ptr x_h = in_x_h;
 
     For (Int c = 0, c < col_blocks, c++)
-		  Float tmp = *W - learning_rate * (*df_t)*(*x_h);
-			*W = tmp;
-		End
+      Float tmp = *W - learning_rate * (*df_t)*(*x_h);
+      *W = tmp;
+    End
 
-		W.inc();
-		df_t++;
-		x_h.inc();
-	End
+    W.inc();
+    df_t++;
+    x_h.inc();
+  End
 /*
   for (int i = 0; i < rows(); i++) {
     for (int j = 0; j < cols(); j++) {

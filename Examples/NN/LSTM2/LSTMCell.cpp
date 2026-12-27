@@ -3,8 +3,8 @@
 using namespace std;
 
 LSTMCell::LSTMCell(int input_size, int hidden_size) :
-	input_size(input_size),
-	hidden_size(hidden_size),
+  input_size(input_size),
+  hidden_size(hidden_size),
   Wf(hidden_size, input_size + hidden_size),
   bf(hidden_size, 1.0), // Initialize biases for the forget gate to 1.0 (common practice)
   Wi(hidden_size, input_size + hidden_size),
@@ -73,7 +73,7 @@ tuple<qvec, qvec, qvec> LSTMCell::backward(
   timers.start("backward");
   // Backpropagation through time (BPTT)
 
-	qvec c_tanh = c_t.tanh_custom();
+  qvec c_tanh = c_t.tanh_custom();
         
   // Gradient of the output gate
   qvec do_t = dh_next.mult(c_tanh.mult(o_t.dsigmoid()));
@@ -99,10 +99,10 @@ tuple<qvec, qvec, qvec> LSTMCell::backward(
   dc_tilde.clip(-clip_value, clip_value);
   df_t.clip(-clip_value, clip_value);
        
-  //	
+  //  
   // Update weights using gradients
   // This is a simple implementation of gradient descent
-	//
+  //
   timers.start("backward update");
         
   // Update forget gate weights and biases
@@ -131,9 +131,9 @@ tuple<qvec, qvec, qvec> LSTMCell::backward(
 
   timers.stop("backward update");
   
-  //	
+  //  
   // Compute gradients with respect to inputs for backpropagation to earlier layers
-	//
+  //
   timers.start("backward compute");
 
   vec dx_t(input_size, 0.0);

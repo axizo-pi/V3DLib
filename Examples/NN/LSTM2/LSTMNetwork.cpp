@@ -16,7 +16,7 @@ LSTMNetwork::LSTMNetwork(
   // Initialize output layer
   Wy(output_size, hidden_size),
   by(output_size, 0.0),
-	// End layers
+  // End layers
   learning_rate(learning_rate),
   epochs(epochs)
 {
@@ -70,16 +70,16 @@ double LSTMNetwork::train(const vector<DataSample>& training_data) {
       // Backpropagation
       timers.start("train backprop");  // Most of the time here
       
-      //			
+      //      
       // Output layer gradients
-			//
+      //
       Wy.update_weights(learning_rate, dy, h);
-			// TODO: qmatrix Wy not working, examine
+      // TODO: qmatrix Wy not working, examine
       //update_weights(Wy, learning_rate, dy, h);
 
       //vec dh = Wy.update_layout_gradients(dy);
       vec dh(Wy.cols(), 0);
-			update_layout_gradients(dh, Wy, dy);
+      update_layout_gradients(dh, Wy, dy);
 
       by -= learning_rate * dy;
                 
