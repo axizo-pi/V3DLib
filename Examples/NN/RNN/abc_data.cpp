@@ -52,31 +52,14 @@ float labels[NumInputs][label_size] = {
 
 Sequences inputs() {
   Sequences ret;
-
-  ret.resize(NumInputs);
-  for (int i = 0; i < NumInputs; ++i) {
-    ret[i].resize(InputSize);
-
-    for (int j = 0; j < InputSize; ++j) {
-      ret[i][j] = a[i][j];
-    }
-  }
-
+  ret.set((float *) a, NumInputs, InputSize);
   return ret;
 }
 
 
 Sequences expected() {
   Sequences ret;
-
-  ret.resize(NumInputs);
-  for (int i = 0; i < NumInputs; ++i) {
-    ret[i].resize(label_size);
-    for (int j = 0; j < label_size; ++j) {
-      ret[i][j] = labels[i][j];
-    }
-  }
-
+  ret.set((float *) labels, NumInputs, label_size);
   return ret;
 }
 

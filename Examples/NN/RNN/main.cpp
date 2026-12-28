@@ -237,9 +237,17 @@ void run_abc() {
 ///////////////////////////////////////////////////
 
 
-std::vector<int> int_to_bits(int val, int num_bits) {
+typedef std::vector<int> Bits;
+
+Bits operator+(Bits const &lhs, Bits const &rhs) {
+	Bits ret(lhs);
+	ret.insert( ret.end(), rhs.begin(), rhs.end() );
+	return ret;
+}
+
+Bits int_to_bits(int val, int num_bits) {
 	assert(num_bits > 0);
-	std::vector<int> ret;
+	Bits ret;
 
 	for (int i = 0; i < num_bits; i++) {
 		ret.push_back((val & (1 << i))?1:0);
@@ -249,7 +257,7 @@ std::vector<int> int_to_bits(int val, int num_bits) {
 }	
 
 
-std::string dump(std::vector<int> const &bits) {
+std::string dump(Bits const &bits) {
 	std::string ret;
 	for (int i = (int) (bits.size() - 1); i >= 0; i--) {
 		ret << (bits[i]?"1":"0");
@@ -259,16 +267,17 @@ std::string dump(std::vector<int> const &bits) {
 
 
 /**
- * Values should be 8-bit 2's complement.
+ * Input values are 8-bit 2's complement.
+ * Output value is 16-bit 2's complement.
  */
 struct Sum {
 	int a;
 	int b;
 
 	int result() const { return a + b; }
-	std::string a_bits() const { return dump(int_to_bits(a, 8)); }
-	std::string b_bits() const { return dump(int_to_bits(b, 8)); }
-	std::string result_bits() const { return dump(int_to_bits(a + b, 16)); }
+	Bits a_bits() const { return int_to_bits(a, 8); }
+	Bits b_bits() const { return int_to_bits(b, 8); }
+	Bits result_bits() const { return int_to_bits(a + b, 16); }
 };
 
 
@@ -289,9 +298,21 @@ void run_calc() {
 		std::cout << std::setw(4) << s.a 
 			        << " + " << std::setw(4) << s.b
 			        << " = " << std::setw(4) << s.result() << "  "
-							<< s.a_bits()  << ", " << s.b_bits() << ", " << s.result_bits()
+							<< dump(s.a_bits() + s.b_bits()) << ", " << dump(s.result_bits())
 							<< std::endl;
 	}
+
+	Sequences inputs;
+	Sequences expected;
+
+	for (int i = 0; i < (int) list.size(); ++i) {
+		auto const &s = list[i];
+		inputs.add(s.a_bits() + s.b_bits());
+		expected.add(s.result_bits());
+	}
+
+	std::cout << "inputs size  : " << inputs.size() << "\n"
+	          << "expected size: " << expected.size() << std::endl;
 }
 
 

@@ -9,8 +9,6 @@ using namespace qpu;
 const int N = 2;  // Columns of matrix and length of vector, in blocks of 16
 const int M = 16; // Num of columns in matrix
 
-const int NumOutputNodes = 3;
-
 /**
  * The layer sizes of the example models are:
  *
@@ -25,7 +23,7 @@ struct model {
 
   float alpha = 1.0f;  // ruby version works fine with value 1
 
-  matrix w1{16*N, M};
+  matrix w1;
   vector z1{16};
   vector bias1{16};
   vector a1{16};
@@ -35,7 +33,7 @@ struct model {
   vector z2{16};
   vector a2{16};
 
-  Float::Array s_tmp{16}; // For scalar output
+  Float::Array s_tmp; // For scalar output
 
   vector forward(vector const &input);
   void back_prop(vector const &input, vector const &desired);

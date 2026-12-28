@@ -1,9 +1,6 @@
-#ifndef _INCLUDE_RNN_ABC_DATA
-#define _INCLUDE_RNN_ABC_DATA
-#include <vector>
-
-typedef std::vector<float>    Sequence;
-typedef std::vector<Sequence> Sequences;
+#ifndef _RNN_ABC_DATA_H_
+#define _RNN_ABC_DATA_H_
+#include "Sequences.h"
 
 namespace abc {
 
@@ -14,4 +11,4 @@ Sequences expected();
 
 }  // namespace abc
 
-#endif  //  _INCLUDE_RNN_ABC_DATA
+#endif  // _RNN_ABC_DATA_H_

@@ -1,6 +1,9 @@
 #include "model.h"
 
-model::model(int n_size, int m_size) : s_tmp(n_size) {    
+model::model(int n_size, int m_size) :
+	w1(n_size, m_size),
+	s_tmp(n_size)
+{
   w1.frand();
   w2.frand();
   bias1.frand();
@@ -32,6 +35,13 @@ vector model::forward(vector const &input) {
 }
 
 
+/**
+ * ================================================================
+ * Notes
+ * =====
+ *
+ * 1. Reversed param's to avoid warning "ISO C++ says that these are ambiguous..."
+ */
 void model::back_prop(vector const &input, vector const &desired) {
   timers.start("back_prop forward");
   auto la2 = forward(input);  // Same as member a2; expected
@@ -42,9 +52,10 @@ void model::back_prop(vector const &input, vector const &desired) {
   //
   timers.start("back_prop Output Layer to hidden layer");
   auto d2     = la2 - desired;             // error in output layer
+
   auto w2_adj = a1.outer(d2);              // gradient, outer product
   auto w2_tmp = w2 - alpha*w2_adj;
-  bias2      -= d2 * alpha;                // Reversed param's to avoid warning "ISO C++ says that these are ambiguous..."
+  bias2      -= d2 * alpha;                // Note 1
   timers.stop("back_prop Output Layer to hidden layer");
 
   //  
@@ -53,9 +64,11 @@ void model::back_prop(vector const &input, vector const &desired) {
   timers.start("back_prop Hidden layer adjusting w1");
   auto tmp1   = w2 * d2;
   auto d1     = a1.sigmoid_derivative(tmp1);
+
   auto w1_adj = input.outer(d1);           // gradient, outer product;
   w1         -= alpha*w1_adj;
   bias1      -= alpha * d1;
+
   w2          = w2_tmp;
   timers.stop("back_prop Hidden layer adjusting w1");
 
