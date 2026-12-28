@@ -50,12 +50,13 @@ float labels[NumInputs][label_size] = {
 }  // anon namespace
 
 
-Inputs inputs() {
-  Inputs ret;
+Sequences inputs() {
+  Sequences ret;
 
   ret.resize(NumInputs);
   for (int i = 0; i < NumInputs; ++i) {
     ret[i].resize(InputSize);
+
     for (int j = 0; j < InputSize; ++j) {
       ret[i][j] = a[i][j];
     }
@@ -65,8 +66,8 @@ Inputs inputs() {
 }
 
 
-Inputs expected() {
-  Inputs ret;
+Sequences expected() {
+  Sequences ret;
 
   ret.resize(NumInputs);
   for (int i = 0; i < NumInputs; ++i) {
@@ -78,6 +79,5 @@ Inputs expected() {
 
   return ret;
 }
-
 
 }  // namespace rnn

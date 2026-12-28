@@ -17,8 +17,31 @@
 #include "random.h"
 #include "abc_data.h"
 #include "CmdParameters.h"
+#include <iomanip>
 
 const int NumEpochs = 1000;
+
+struct QPUVectors: public std::vector<qpu::vector> {
+  using Parent = std::vector<qpu::vector>;
+
+  QPUVectors(int size, int vec_size) : Parent(size) {
+    for (int i = 0; i < size; ++i) {
+      (*this)[i].resize(vec_size, 1);
+    }
+	}
+
+	void set(Sequences const &seq) {
+		assert(size() == seq.size());
+		assert(!seq.empty());
+		int vec_size = (*this)[0].size();
+		assert(vec_size % 16 == 0);
+		assert(vec_size >= (int) (seq[0].size()));
+
+    for (int i = 0; i < (int) size(); ++i) {
+      (*this)[i].set(seq[i]);
+    }
+	}
+};
 
 
 CmdParameters params = {
@@ -71,7 +94,10 @@ private:
 RNNSettings rnn_settings(params);
 
 
-void train(vector const *inputs, vector const *desired, model &k_model, int num_inputs) {
+void train(QPUVectors const &inputs, QPUVectors const &desired, model &k_model) {
+	assert(inputs.size() == desired.size());
+	int num_inputs = (int) inputs.size();
+
   int   epoch = 0;
   float loss[num_inputs];
 
@@ -87,7 +113,6 @@ void train(vector const *inputs, vector const *desired, model &k_model, int num_
       auto result = k_model.forward(inputs[i]);
 
       loss[i] = scalar::loss(result.arr(), desired[i].arr());
-
       k_model.back_prop(inputs[i], desired[i]);
     }
 
@@ -106,19 +131,35 @@ void train(vector const *inputs, vector const *desired, model &k_model, int num_
 }
 
 
-void predict(vector const &input, model &k_model, int num_inputs) {
-  auto  result = k_model.forward(input);
+/**
+ * @brief get index of input vector with highest value
+ *
+ * Only the first 'num_inputs' values are evaluated, the rest are ignored.
+ */
+int max_index(vector const &v, int num_inputs) {
   float maxm   = 0;
   int   k      = 0;
 
   for (int i = 0; i < num_inputs; ++i) {
-    float n = result[i];
+    float n = v[i];
 
     if (maxm < n) {
       maxm = n;
       k = i;
     }
   }
+
+	return k;
+}
+
+
+/**
+ * @param num_inputs The number of input values to consider.
+ *                   Only the first 'num_inputs' values are evaluated, the rest are ignored
+ */
+void predict(vector const &input, model &k_model, int num_inputs) {
+  auto  result = k_model.forward(input);
+  int k = max_index(result, num_inputs);
 
   switch (k) {
     case 0: warn << "Image is of letter A."; break;
@@ -164,34 +205,99 @@ void run_abc() {
   auto rnn_inputs    = abc::inputs();
   const int rnn_size = (int) rnn_inputs.size();
 
-  vector inputs[rnn_size] = {32, 32, 32};
-  for (int i = 0; i < rnn_size; ++i) {
-    inputs[i].set(rnn_inputs[i]);
-  }
+	//
+	// Convert sequences to qpu vector
+	//
+  QPUVectors inputs(rnn_size, 32);
+  inputs.set(rnn_inputs);
 
   auto rnn_expected   = abc::expected();
   const int rnn_size2 = (int) rnn_expected.size();
 
-  vector desired[rnn_size2] = {16, 16, 16};
-  for (int i = 0; i < rnn_size2; ++i) {
-    desired[i].set(rnn_expected[i]);
-  }
+  QPUVectors desired(rnn_size2, 16);
+  desired.set(rnn_expected);
 
-  // Using this as a global var leads to segmentation fault
-  model k_model(N*16, M);
+	//
+	// Run the model
+	//
+  model k_model(N*16, M);           // segfault when global
+  train(inputs, desired, k_model);
 
-  train(inputs, desired, k_model, abc::NumInputs);
-
+	//
+	// Check the results
+	//
   predict(inputs[0], k_model, abc::NumInputs);
   predict(inputs[1], k_model, abc::NumInputs);
   predict(inputs[2], k_model, abc::NumInputs);
 }
 
 
-void run_calc() {
-  warn << "Running calc";
+///////////////////////////////////////////////////
+// Calc model
+///////////////////////////////////////////////////
+
+
+std::vector<int> int_to_bits(int val, int num_bits) {
+	assert(num_bits > 0);
+	std::vector<int> ret;
+
+	for (int i = 0; i < num_bits; i++) {
+		ret.push_back((val & (1 << i))?1:0);
+  }
+
+	return ret;
+}	
+
+
+std::string dump(std::vector<int> const &bits) {
+	std::string ret;
+	for (int i = (int) (bits.size() - 1); i >= 0; i--) {
+		ret << (bits[i]?"1":"0");
+  }
+	return ret;
 }
 
+
+/**
+ * Values should be 8-bit 2's complement.
+ */
+struct Sum {
+	int a;
+	int b;
+
+	int result() const { return a + b; }
+	std::string a_bits() const { return dump(int_to_bits(a, 8)); }
+	std::string b_bits() const { return dump(int_to_bits(b, 8)); }
+	std::string result_bits() const { return dump(int_to_bits(a + b, 16)); }
+};
+
+
+void run_calc() {
+  warn << "Running calc";
+
+  std::vector<Sum> list;
+
+	Sum s;
+	for (int i = 0; i < 10; ++i) {
+	  s.a = -128 + rrand() % 256;
+	  s.b = -128 + rrand() % 256;
+	  list.push_back(s);
+	}
+
+	for (int i = 0; i < (int) list.size(); ++i) {
+		auto const &s = list[i];
+		std::cout << std::setw(4) << s.a 
+			        << " + " << std::setw(4) << s.b
+			        << " = " << std::setw(4) << s.result() << "  "
+							<< s.a_bits()  << ", " << s.b_bits() << ", " << s.result_bits()
+							<< std::endl;
+	}
+}
+
+
+///////////////////////////////////////////////////
+// Main
+///////////////////////////////////////////////////
 
 int main(int argc, const char *argv[]) {
   rnn_settings.handle(argc, argv);

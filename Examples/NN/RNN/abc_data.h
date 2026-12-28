@@ -2,14 +2,15 @@
 #define _INCLUDE_RNN_ABC_DATA
 #include <vector>
 
+typedef std::vector<float>    Sequence;
+typedef std::vector<Sequence> Sequences;
+
 namespace abc {
 
 const int NumInputs  = 3;
 
-typedef std::vector<std::vector<float>> Inputs;  // TODO: Misnomer, also used for expected values
-
-Inputs inputs();
-Inputs expected();
+Sequences inputs();
+Sequences expected();
 
 }  // namespace abc
 
