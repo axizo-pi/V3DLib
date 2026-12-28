@@ -18,18 +18,21 @@
  * that the output is convergent. This is the thing that I squandered in the
  * previous LSTM. Eventually, the QPU calc will squah the vector calc (I sincerely hope).
  *
- * - 20261215 pi5:   4.804397s - initial, pure vector
- *            pi5:   9.435546s
- *   20261216 pi5:  11.163556s
- *            pi5:  10.197845s - embedded vector, final
- *            pi5:  12.462951s - started with QPU buffers
- *   20261217 pi5:  41.681583s - ugh!
- *   20261218 pi5: 100.497194s - :`( (in all fairness, the timers influence the profiling)
- *   20261219 pi5: 138.454957s - started qpu conversion
- *            pi5: 143.555408s - interim, includes result tests
- *   20261225 pi5: 129.515110s - first single usage of forward_gate_update() combined kernel
- *   20261226 pi5: 121.303858s - forward_gate_update() combined kernel working, fully used
- *   20261227 pi5: 146.307232s - update_weights to qpu
+ * Profiling disintegration (list back to front).
+ *
+ * 20261228 pi5: 150.726208s
+ * 20261227 pi5: 146.307232s - update_weights to qpu
+ * 20261226 pi5: 121.303858s - forward_gate_update() combined kernel working, fully used
+ * 20261225 pi5: 129.515110s - first single usage of forward_gate_update() combined kernel
+ *          pi5: 143.555408s - interim, includes result tests
+ * 20261219 pi5: 138.454957s - started qpu conversion
+ * 20261218 pi5: 100.497194s - :`( (in all fairness, the timers influence the profiling)
+ * 20261217 pi5:  41.681583s - ugh!
+ *          pi5:  12.462951s - started with QPU buffers
+ *          pi5:  10.197845s - embedded vector, final
+ * 20261216 pi5:  11.163556s
+ *          pi5:   9.435546s
+ * 20261215 pi5:   4.804397s - initial, pure vector
  */
 #include "LSTMNetwork.h"
 #include "qmatrix.h"
@@ -47,7 +50,7 @@ void tests() {
   Log::warn << "Running tests";
 
   //
-  // Test to check erratic behavioud of qvec+qvec.
+  // Test to check erratic behaviour of qvec+qvec.
   //
   // Issue: First 16 values of return vector were not filled in.
   //        Touching qmatrix.cpp made it work again.

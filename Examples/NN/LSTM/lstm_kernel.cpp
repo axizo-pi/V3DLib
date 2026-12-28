@@ -1,10 +1,3 @@
-#include "lstm_kernel.h"
-#include "V3DLib.h"
-#include "../Lib/helpers.h"  // settings()
-#include "kernels.h"         // clip_partial()
-
-using namespace V3DLib;
-
 /**
  * /file
  *
@@ -13,6 +6,11 @@ using namespace V3DLib;
  * The goal is to combine basic kernel operations in an encompassing kernel,
  * to reduce kernel calls and loop overhead.
  */
+#include "lstm_kernel.h"
+#include "V3DLib.h"
+#include "kernels.h"         // clip_partial()
+
+using namespace V3DLib;
 
 
 namespace {

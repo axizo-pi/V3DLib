@@ -43,9 +43,6 @@ void mult_vec_rows(
 
 /**
  * @brief Multiply matrix mat with vector input.
- *
- * Only used internally.
- * TODO: consider folding back to kernel.
  */
 void mult_vec(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N) {
   Float res = 0;

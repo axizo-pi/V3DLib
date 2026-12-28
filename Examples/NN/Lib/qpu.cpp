@@ -1,7 +1,6 @@
 #include "qpu.h"
 #include "V3DLib.h"
 #include "kernels.h"
-#include "helpers.h"  // settings()
 
 using namespace V3DLib;
 

@@ -17,21 +17,21 @@ struct DataSample {
  */
 class LSTMNetwork {
 private:
-    int input_size;
-    int hidden_size;
-    int output_size;
-    LSTMCell lstm_cell;
+  int input_size;
+  int hidden_size;
+  int output_size;
+  LSTMCell lstm_cell;
     
-    // Output layer weights and biases
-    matrix Wy;
-    vec by;
+  // Output layer weights and biases
+  matrix Wy;
+  vec by;
     
-    // Learning parameters
-    double learning_rate;
-    int epochs;
+  // Learning parameters
+  double learning_rate;
+  int epochs;
     
-    // For backpropagation
-    vec y_pred;
+  // For backpropagation
+  vec y_pred;
 
 public:
   LSTMNetwork(

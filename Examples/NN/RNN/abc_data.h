@@ -1,8 +1,8 @@
-#ifndef _INCLUDE_RNN_RNN_DATA
-#define _INCLUDE_RNN_RNN_DATA
+#ifndef _INCLUDE_RNN_ABC_DATA
+#define _INCLUDE_RNN_ABC_DATA
 #include <vector>
 
-namespace rnn {
+namespace abc {
 
 const int NumInputs  = 3;
 
@@ -11,6 +11,6 @@ typedef std::vector<std::vector<float>> Inputs;  // TODO: Misnomer, also used fo
 Inputs inputs();
 Inputs expected();
 
-}  // namespace rnn
+}  // namespace abc
 
-#endif  //  _INCLUDE_RNN_RNN_DATA
+#endif  //  _INCLUDE_RNN_ABC_DATA

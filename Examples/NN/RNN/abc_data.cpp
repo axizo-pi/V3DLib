@@ -1,14 +1,13 @@
-#include "rnn_data.h"
-
 /**
  * /file
  *
  * Inputs and outputs for original RNN example.
  */
+#include "abc_data.h"
 
 using namespace std;
 
-namespace rnn {
+namespace abc {
 namespace {
 
 const int InputSize  = 30;

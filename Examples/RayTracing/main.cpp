@@ -15,15 +15,18 @@
 #include "material.h"
 #include "sphere.h"
 #include "qpu.h"
-#include "Support/dump.h"   // bitdiff_stats::dump()
+#include "Support/dump.h"     // bitdiff_stats::dump()
+#include "Support/Settings.h"
 #include "global.h"
 
 using namespace V3DLib;
 using namespace Log;
 
+Settings settings;
 
-int main() {
-  Log::enable_log_file();
+
+int main(int argc, const char *argv[]) {
+  settings.init(argc, argv);
   Log::info << "\n"
             << "===================\n"
             << " Running RayTrace\n"
@@ -32,7 +35,6 @@ int main() {
   timers.start("Init");
 
   qpu::kernels_init();
-  return -1;
 
   hittable_list world;
 

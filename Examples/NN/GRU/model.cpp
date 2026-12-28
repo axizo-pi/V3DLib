@@ -18,7 +18,7 @@ void init_matrix(MatrixXf& X, int dimension_row, int dimension_col) {
 
   srand((unsigned) clock());
   X = MatrixXf::Random(dimension_row, dimension_col);
-  X = (X + MatrixXf::Constant(dimension_row, dimension_col, 1.0)) * (range / 2.0);
+  X = (X + MatrixXf::Constant(dimension_row, dimension_col, 1.0)) * (range / 2.0f);
   X = (X + MatrixXf::Constant(dimension_row, dimension_col, lowerlimit));
 }
 

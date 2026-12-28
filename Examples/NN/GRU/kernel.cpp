@@ -1,6 +1,5 @@
 #include "./kernel.h"
 #include "V3DLib.h"
-#include "helpers.h"
 
 namespace gru_kernel {
 

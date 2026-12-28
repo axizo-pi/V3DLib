@@ -1,6 +1,6 @@
 #include "matrix.h"
 #include "scalar.h"
-#include "helpers.h"          // frrand()
+#include "random.h"           // frrand()
 #include "qpu.h"
 #include "Support/dump.h"
 #include "Support/Helpers.h"  // to_file()
@@ -8,6 +8,11 @@
 
 namespace qpu {
 namespace {
+
+Settings _settings;
+
+Settings &settings() { return _settings; }
+
   
 void frand_array(Float::Array &rhs) {
   for (int i = 0; i < (int) rhs.size(); ++i) {
@@ -93,7 +98,7 @@ std::unique_ptr<BaseKernel> s_clip;
 void init_local() {
   if (done_init) return;
 
-	qpu::init_load();
+  qpu::init_load();
 
   s_mul_element        .reset(new BaseKernel(compile(kernel::mul_element    , settings())));
   s_mult_vec_transposed.reset(new BaseKernel(compile(kernel::mult_vec_transposed, settings())));
@@ -316,7 +321,7 @@ matrix matrix::operator+(matrix const &rhs) const {
   assert(m_columns == rhs.columns() && m_rows == rhs.rows());
   matrix ret(m_rows, m_columns);
 
-	qpu::matrix_add().load(&ret.arr(), &arr(), &rhs.arr(), size()/16).run();
+  qpu::matrix_add().load(&ret.arr(), &arr(), &rhs.arr(), size()/16).run();
   return ret;
 }
 
@@ -417,7 +422,7 @@ matrix matrix::mul_vec(matrix const &rhs) const {
 
   matrix ret(m_rows, 1);
 
-	qpu::mult_vec().load(&rhs.arr(), &arr(), &ret.arr(), m_columns/16, m_rows).run();
+  qpu::mult_vec().load(&rhs.arr(), &arr(), &ret.arr(), m_columns/16, m_rows).run();
   return ret;
 }
 
@@ -549,14 +554,14 @@ matrix matrix::sigmoid() {
   bias.set(0.0f);  // Pedantry, prob not necessary
 
   matrix ret(rows(), columns());
-	qpu::sigmoid().load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
+  qpu::sigmoid().load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
   return ret;  
 }
 
 
 matrix matrix::sigmoid(matrix const &bias) {
   matrix ret(rows(), columns());
-	qpu::sigmoid().load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
+  qpu::sigmoid().load(&arr(), &bias.arr(), &ret.arr(), size()/16).run();
   return ret;  
 }
 

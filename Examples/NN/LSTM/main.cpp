@@ -4,7 +4,6 @@
  * Source: https://github.com/anudeepadi/lstmcpp
  */
 #include "LSTMNetwork.h"
-#include "../Lib/helpers.h"     // settings()
 #include <iostream>
 
 
@@ -12,8 +11,6 @@
  * @brief Main function to demonstrate the LSTM network
  */
 int main(int argc, const char *argv[]) {
-  settings().init(argc, argv);
-
   // Example parameters based on the blog post
   int input_size      = 1;
   int hidden_size     = 32;  

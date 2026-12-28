@@ -2,6 +2,7 @@
 #define _INCLUDE_RNN_KERNELS
 #include "Kernel.h"
 #include "Source/Float.h"
+#include "Support/Settings.h"
 
 namespace partial {
 
@@ -17,6 +18,7 @@ void mult_vec_rows(
   Int &first_row
 );
 
+void mult_vec(Float::Ptr &input, Float::Ptr &mat, Float::Ptr &result, Int &M, Int &N);
 void sigmoid_var(Float &x, Float &bias);
 void sigmoid(Float::Ptr &in, Float::Ptr &bias, Float::Ptr &out, Int &N);
 
@@ -59,5 +61,7 @@ void softmax_rows(Float::Ptr in_lhs, Float::Ptr in_max, Int rows, Int cols);
 void clip(Float::Ptr in, Float::Ptr out, Int N, Float clip_value);
 
 } // namespace kernel
+
+V3DLib::Settings &settings();
 
 #endif //  _INCLUDE_RNN_KERNELS

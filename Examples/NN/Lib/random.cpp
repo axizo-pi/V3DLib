@@ -1,10 +1,8 @@
-#include "helpers.h"
-
-using namespace V3DLib;
+#include "random.h"
+#include <cstdlib>
+#include <ctime>
 
 namespace {
-
-Settings _settings;
 
 unsigned       s_seed         = 0;
 unsigned const s_m            = 6012119;
@@ -27,7 +25,12 @@ unsigned lcg(unsigned x) {
 
 } // anon namespace
 
+
 /**
+ * @brief Return a random float value between -1.0 and 1.0
+ *
+ * This uses the standard library `rand()` function.
+ *
  * Source: https://stackoverflow.com/questions/686353/random-float-number-generation
  */
 float frand() {
@@ -67,11 +70,12 @@ float frrand() {
 }
 
 
+/**
+ * @brief Return the number of times `frrand()` has been called.
+ *
+ * This is used for debugging.
+ */
 unsigned frrand_count() {
   return s_frrand_count;
 }
 
-
-Settings &settings() {
-  return _settings;
-}
