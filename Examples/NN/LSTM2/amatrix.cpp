@@ -46,6 +46,21 @@ void avec::operator-=(avec const &v) {
 }
 
 
+/**
+ * @brief Calculate dot product
+ */
+float avec::operator*(avec const &v) {
+  assert(size() == v.size());
+  float ret = 0;
+
+  for (int i = 0; i < (int) size(); i++) {
+    ret += (*this)[i] * v[i];
+  }
+
+  return ret;
+}
+
+
 void avec::copy(avec const &v) {
   assert(size() == v.size());
 

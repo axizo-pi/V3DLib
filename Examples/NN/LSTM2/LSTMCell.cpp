@@ -105,29 +105,17 @@ tuple<qvec, qvec, qvec> LSTMCell::backward(
   //
   timers.start("backward update");
         
-  // Update forget gate weights and biases
-  //Wf.update_weights(learning_rate, df_t, x_h);
-  update_weights(Wf, learning_rate, df_t, x_h);
+  // Update gate weights
+  update_weights(Wf, learning_rate, df_t, x_h);      // forget gate
+  update_weights(Wi, learning_rate, di_t, x_h);      // input gate
+  update_weights(Wc, learning_rate, dc_tilde, x_h);  // cell state candidate
+  update_weights(Wo, learning_rate, do_t, x_h);      // output gate
 
-  bf -= learning_rate * df_t;
-
-  // Update input gate weights and biases
-  //Wi.update_weights(learning_rate, di_t, x_h);
-  update_weights(Wi, learning_rate, di_t, x_h);
-
-  bi -= learning_rate * di_t;
-        
-  // Update cell state candidate weights and biases
-  //Wc.update_weights(learning_rate, dc_tilde, x_h);
-  update_weights(Wc, learning_rate, dc_tilde, x_h);
-
-  bc -= learning_rate * dc_tilde;
-
-  // Update output gate weights and biases
-  //Wo.update_weights(learning_rate, do_t, x_h);
-  update_weights(Wo, learning_rate, do_t, x_h);
-
-  bo -= learning_rate * do_t;
+  // Update biases
+  bf -= learning_rate * df_t;                        // forget bias
+  bi -= learning_rate * di_t;                        // input bias
+  bc -= learning_rate * dc_tilde;                    // cell state candidate bias
+  bo -= learning_rate * do_t;                        // output bias
 
   timers.stop("backward update");
   
@@ -136,24 +124,29 @@ tuple<qvec, qvec, qvec> LSTMCell::backward(
   //
   timers.start("backward compute");
 
-  vec dx_t(input_size, 0.0);
-  vec dh_prev(hidden_size, 0.0);
-  vec dc_prev = dc_t.mult(f_t); // Gradient of previous cell state
+  qvec dx_t(input_size, 0.0);
+  //warn << "dx_t dim: "        << dx_t.dump_dim();
+
+  qvec dh_prev(hidden_size, 0.0);
+  qvec dc_prev = dc_t.mult(f_t); // Gradient of previous cell state
         
   // Gradient with respect to previous hidden state and input
-  for (int i = 0; i < hidden_size; i++) {
-    for (int j = 0; j < input_size; j++) {
-      dx_t[j] += Wf.get(i, j) * df_t[i]     + Wi.get(i, j) * di_t[i] + 
-                 Wc.get(i, j) * dc_tilde[i] + Wo.get(i, j) * do_t[i];
-    }
-
-    for (int j = 0; j < hidden_size; j++) {
-      dh_prev[j] += Wf.get(i, j + input_size) * df_t[i] + 
-                    Wi.get(i, j + input_size) * di_t[i] + 
-                    Wc.get(i, j + input_size) * dc_tilde[i] + 
-                    Wo.get(i, j + input_size) * do_t[i];
-    }
-  }
+  assert(Wf.rows() == hidden_size);
+  // input_size == 1 for sine wave example
+/*  
+  warn << "Wf dim: "        << Wf.dump_dim() 
+       << ", input_size: "  << input_size
+       << ", hidden_size: " << hidden_size;
+*/
+  gradient_previous_hidden_state(
+    dx_t,
+    dh_prev,
+    Wf, df_t,
+    Wi, di_t,
+    Wc, dc_tilde,
+    Wo, do_t,
+    input_size
+  );
         
   timers.stop("backward compute");
   timers.stop("backward");

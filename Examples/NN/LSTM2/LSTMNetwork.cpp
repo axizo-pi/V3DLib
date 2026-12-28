@@ -1,5 +1,6 @@
 #include "LSTMNetwork.h"
 #include <iostream>
+#include <iomanip>
 
 using namespace std;
 
@@ -95,7 +96,7 @@ double LSTMNetwork::train(const vector<DataSample>& training_data) {
             
     // Print progress
     if (do_print(epoch, epochs)) {
-      std::cout << "Epoch " << (epoch + 1) << "/" << epochs 
+      std::cout << "Epoch " << setw(3) << (epoch + 1) << "/" << epochs 
                 << ", Loss: " << epoch_loss << endl;
     }
   }

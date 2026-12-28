@@ -37,6 +37,7 @@
 #include "Timer.h"
 #include "Log.h"
 #include <iostream>
+#include <iomanip>
 #include <cmath>
 
 using namespace V3DLib;
@@ -102,7 +103,7 @@ int lstm_main() {
   int    hidden_size   = 32;
   int    output_size   = 1;
   double learning_rate = 0.01;
-  int    epochs        = 50; //300; //Original: 50; 300 gives decent approximate expected values
+  int    epochs        = 50; //Original: 50; 300 gives decent approximate expected values
     
   // Create a simple sine wave dataset for demonstration
   vector<DataSample> training_data;
@@ -128,7 +129,9 @@ int lstm_main() {
     vec x2({x});
     double predicted = lstm.predict(x2);
 
-    std::cout << "Input: " << x << ", Actual: " << actual
+    std::cout << std::fixed << setprecision(6) << setfill(' ');
+    std::cout << "Input: "       << setw(3) << x 
+              << ", Actual: "    << setw(9) << actual
               << ", Predicted: " << predicted << endl;
   }
     

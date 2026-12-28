@@ -68,10 +68,12 @@ public:
   int rows() const override { return m_rows; };
   int cols() const override { return m_cols; };
   int buf_cols() const override { return m_buf_cols; }
-  double get(int row, int col) const override;
+  float get(int row, int col) const override;
+  qvec col(int i) const;
 
   qvec mul(avec const &v) const;
   qvec mul(qvec const &v) const;
+  qvec mul_t(avec const &v) const;
 
   inline V3DLib::Float::Array &arr() { return m_buffer.arr(); }
   inline V3DLib::Float::Array const &arr() const { return m_buffer.arr(); }
@@ -89,5 +91,15 @@ private:
 
 void forward_gate_update(qvec &ret, qmatrix const &W, qvec const &x, qvec const &b);
 void update_weights(qmatrix &W, double learning_rate, qvec const &df_t, qvec const &x_h);
+
+void gradient_previous_hidden_state(
+  qvec &dx_t,
+  qvec &dh_prev,
+  qmatrix const &Wf, qvec &df_t,
+  qmatrix const &Wi, qvec &di_t,
+  qmatrix const &Wc, qvec &dc_tilde,
+  qmatrix const &Wo, qvec &do_t,
+  int input_size
+);
 
 #endif  // _NN_LSTM2_QMATRIX_H_

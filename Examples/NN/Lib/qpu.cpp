@@ -22,7 +22,7 @@ std::unique_ptr<BaseKernel> s_update_weights;
  * =====
  *
  * 1. **Insight:** Writing to a Float ptr and then using same ptr as input _in the same kernel_
- *    leads to inacurracies. This has most likely to do with the TMU L2 cache.
+ *    leads to inaccuracies. This has most likely to do with the TMU L2 cache.
  */
 void forward_gate_update(
   Float::Ptr input,
@@ -71,14 +71,6 @@ void update_weights(
     df_t++;
     x_h.inc();
   End
-/*
-  for (int i = 0; i < rows(); i++) {
-    for (int j = 0; j < cols(); j++) {
-      double tmp = get(i, j) - learning_rate * df_t[i] * x_h[j]; // -=
-      set(i, j, tmp);
-    }
-  }
-*/
 }
 
 } // anon namespace

@@ -59,7 +59,7 @@ public:
 
   int rows() const override { return (int) m_buffer.size(); }
   int cols() const override;
-  double get(int row, int col) const { return m_buffer[row][col]; }
+  float get(int row, int col) const { return (float) m_buffer[row][col]; }
 
   vec mul(vec const &v) const;
   vec  update_layout_gradients(vec const &v);
