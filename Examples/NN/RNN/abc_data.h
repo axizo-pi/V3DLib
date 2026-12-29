@@ -6,11 +6,9 @@
 
 namespace abc {
 
-const int NumInputs  = 3;
-
 Sequences inputs();
 Sequences expected();
-void predict(qpu::vector const &input, model &k_model, int num_inputs);
+void predict(qpu::vector const &input, model &k_model);
 
 }  // namespace abc
 

@@ -13,7 +13,6 @@
 #include "test.h"
 #include "Support/basics.h"
 #include "Source/Functions.h"  // rotate
-#include "random.h"
 #include "QPUVectors.h"
 #include "abc_data.h"
 #include "calc.h"
@@ -115,36 +114,6 @@ void train(QPUVectors const &inputs, QPUVectors const &desired, model &k_model) 
 }
 
 
-/**
- * @brief Perform internal tests
- */
-void do_tests() {
-  // To compare pseudo-random values with ruby   
-  if (false) {
-    std::cout.precision(6);
-
-    std::string buf;
-    for (int x = 0; x < 1000; ++x) {
-      buf << frrand() << ", ";
-
-      if (x % 32 == 0) {
-        buf << "\n";
-      }
-    }
-
-    std::cout << buf << "\n";
-    return;
-  }
-
-  if (true) {
-    //test_back_propagation(vector::op_kernel());
-    //test_outer_product(vector::op_kernel(), true);
-    test_vector();
-    return;
-  }
-}
-
-
 void run_abc() {
   QPUVectors inputs(abc::inputs());
   QPUVectors desired(abc::expected());
@@ -158,9 +127,9 @@ void run_abc() {
 	//
 	// Check the results
 	//
-	abc::predict(inputs[0], k_model, abc::NumInputs);
-	abc::predict(inputs[1], k_model, abc::NumInputs);
-	abc::predict(inputs[2], k_model, abc::NumInputs);
+	abc::predict(inputs[0], k_model);
+	abc::predict(inputs[1], k_model);
+	abc::predict(inputs[2], k_model);
 }
 
 
@@ -170,8 +139,8 @@ void run_abc() {
 
 void run_calc() {
   warn << "Running calc";
-  Sequences inputs   = calc::inputs();
-  Sequences expected = calc::expected();
+  QPUVectors inputs(calc::inputs());
+  QPUVectors expected(calc::expected());
 
 	std::cout << "inputs size  : " << inputs.size() << "\n"
 	          << "expected size: " << expected.size() << std::endl;

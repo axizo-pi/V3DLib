@@ -2,6 +2,7 @@
 #include "model.h"
 #include "Source/Functions.h"  // rotate_sum
 #include "Support/dump.h"
+#include "random.h"
 
 using namespace V3DLib;
 
@@ -22,7 +23,6 @@ void init_input(Float::Array &input, float *a,  int n) {
   }
 }
 
-} // anon namespace
 
 
 /**
@@ -75,7 +75,7 @@ void test_outer_product(BaseKernel &op, bool do_kernel) {
 }
 
 
-void test_back_propagation(V3DLib::BaseKernel &op) {
+MAYBE_UNUSED void test_back_propagation(V3DLib::BaseKernel &op) {
   warn << "test_back_propagation";
   test_outer_product(op, false);
 
@@ -159,4 +159,36 @@ void test_vector() {
 
   auto result = d_vec.outer(e_vec);
   warn << "result: " << result.dump();
+}
+
+} // anon namespace
+
+
+/**
+ * @brief Perform internal tests
+ */
+void do_tests() {
+  // To compare pseudo-random values with ruby   
+  if (false) {
+    std::cout.precision(6);
+
+    std::string buf;
+    for (int x = 0; x < 1000; ++x) {
+      buf << frrand() << ", ";
+
+      if (x % 32 == 0) {
+        buf << "\n";
+      }
+    }
+
+    std::cout << buf << "\n";
+    return;
+  }
+
+  if (true) {
+    //test_back_propagation(vector::op_kernel());
+    //test_outer_product(vector::op_kernel(), true);
+    test_vector();
+    return;
+  }
 }

@@ -11,6 +11,7 @@ using namespace qpu;
 namespace abc {
 namespace {
 
+const int NumInputs  = 3;
 const int InputSize  = 30;
 const int label_size = 3;
 
@@ -91,9 +92,9 @@ Sequences expected() {
  * @param num_inputs The number of input values to consider.
  *                   Only the first 'num_inputs' values are evaluated, the rest are ignored
  */
-void predict(qpu::vector const &input, model &k_model, int num_inputs) {
+void predict(qpu::vector const &input, model &k_model) {
   auto  result = k_model.forward(input);
-  int k = max_index(result, num_inputs);
+  int k = max_index(result, NumInputs);
 
   switch (k) {
     case 0: warn << "Image is of letter A."; break;
