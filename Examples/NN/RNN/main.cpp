@@ -114,6 +114,10 @@ void train(QPUVectors const &inputs, QPUVectors const &desired, model &k_model) 
 }
 
 
+///////////////////////////////////////////////////
+// abc model
+///////////////////////////////////////////////////
+
 void run_abc() {
   QPUVectors inputs(abc::inputs());
   QPUVectors desired(abc::expected());
