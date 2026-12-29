@@ -6,9 +6,6 @@
 using namespace V3DLib;
 using namespace qpu;
 
-const int N = 2;  // Columns of matrix and length of vector, in blocks of 16
-const int M = 16; // Num of columns in matrix
-
 /**
  * The layer sizes of the example models are:
  *
@@ -19,21 +16,19 @@ const int M = 16; // Num of columns in matrix
  * encompass the original size.
  */
 struct model {
-  model(int n_size, int m_size);
+  model(int input_size, int hidden_size, int output_size);
 
   float alpha = 1.0f;  // ruby version works fine with value 1
 
   matrix w1;
-  vector z1{16};
-  vector bias1{16};
-  vector a1{16};
+  vector z1;
+  vector bias1;
+  vector a1;
 
-  matrix w2{16, 16};
-  vector bias2{16};
-  vector z2{16};
-  vector a2{16};
-
-  Float::Array s_tmp; // For scalar output
+  matrix w2;
+  vector z2;
+  vector bias2;
+  vector a2;
 
   vector forward(vector const &input);
   void back_prop(vector const &input, vector const &desired);

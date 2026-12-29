@@ -2,7 +2,6 @@
  * /file
  * Support for Reverse Neural Networks.
  *
- * For a RNN, this example is tiny. It is in fact below the granularity of the QPU's.
  *
  * Size (input x hidden x output): (30 x 5 x 3) all bits.
  *
@@ -16,8 +15,8 @@
 #include "Source/Functions.h"  // rotate
 #include "random.h"
 #include "abc_data.h"
+#include "calc.h"
 #include "CmdParameters.h"
-#include <iomanip>
 
 const int NumEpochs = 1000;
 
@@ -45,19 +44,24 @@ struct QPUVectors: public std::vector<qpu::vector> {
 
 
 CmdParameters params = {
-  "RNN demo program\n",
+  "RNN demo program",
 
-  // Actions
+	// Actions
   {
     {
       "abc",
       "Initial training demo with letters ABC",
-      "TODO",
+      "This is the original test for RNN.\n"
+      "Given 3 input arrays, determine if an input array contains A, B or C.\n"
+      "\n"
+      "For an RNN, this example is tiny ((input x hidden x output): (30 x 5 x 3) bits).\n"
+			"It is in fact below the granularity of the QPU's.",
       {}
     },{
       "calc",
       "Calculator demo",
-      "TODO",
+      "Current initial version adds two 8-bit 2's complement values.\n"
+      "The goal is to support +,-,* and /.\n",
       {}
     },{
       "test",
@@ -103,8 +107,10 @@ void train(QPUVectors const &inputs, QPUVectors const &desired, model &k_model) 
 
   int epoch_step = 1;
   if (NumEpochs >= 1000) {
-    epoch_step = 50;
+    epoch_step = 100;
   } else if (NumEpochs >= 400) {
+    epoch_step = 50;
+  } else if (NumEpochs >= 100) {
     epoch_step = 10;
   }
 
@@ -202,25 +208,22 @@ void do_tests() {
 
 
 void run_abc() {
-  auto rnn_inputs    = abc::inputs();
-  const int rnn_size = (int) rnn_inputs.size();
+  auto rnn_inputs   = abc::inputs();
+  auto rnn_expected = abc::expected();
 
 	//
 	// Convert sequences to qpu vector
 	//
-  QPUVectors inputs(rnn_size, 32);
+  QPUVectors inputs(rnn_inputs.rows(), rnn_inputs.cols_16());
   inputs.set(rnn_inputs);
 
-  auto rnn_expected   = abc::expected();
-  const int rnn_size2 = (int) rnn_expected.size();
-
-  QPUVectors desired(rnn_size2, 16);
+  QPUVectors desired(rnn_expected.rows(), rnn_expected.cols_16());
   desired.set(rnn_expected);
 
 	//
 	// Run the model
 	//
-  model k_model(N*16, M);           // segfault when global
+  model k_model(2*16, 16, 16);           // segfault when global
   train(inputs, desired, k_model);
 
 	//
@@ -236,80 +239,10 @@ void run_abc() {
 // Calc model
 ///////////////////////////////////////////////////
 
-
-typedef std::vector<int> Bits;
-
-Bits operator+(Bits const &lhs, Bits const &rhs) {
-	Bits ret(lhs);
-	ret.insert( ret.end(), rhs.begin(), rhs.end() );
-	return ret;
-}
-
-Bits int_to_bits(int val, int num_bits) {
-	assert(num_bits > 0);
-	Bits ret;
-
-	for (int i = 0; i < num_bits; i++) {
-		ret.push_back((val & (1 << i))?1:0);
-  }
-
-	return ret;
-}	
-
-
-std::string dump(Bits const &bits) {
-	std::string ret;
-	for (int i = (int) (bits.size() - 1); i >= 0; i--) {
-		ret << (bits[i]?"1":"0");
-  }
-	return ret;
-}
-
-
-/**
- * Input values are 8-bit 2's complement.
- * Output value is 16-bit 2's complement.
- */
-struct Sum {
-	int a;
-	int b;
-
-	int result() const { return a + b; }
-	Bits a_bits() const { return int_to_bits(a, 8); }
-	Bits b_bits() const { return int_to_bits(b, 8); }
-	Bits result_bits() const { return int_to_bits(a + b, 16); }
-};
-
-
 void run_calc() {
   warn << "Running calc";
-
-  std::vector<Sum> list;
-
-	Sum s;
-	for (int i = 0; i < 10; ++i) {
-	  s.a = -128 + rrand() % 256;
-	  s.b = -128 + rrand() % 256;
-	  list.push_back(s);
-	}
-
-	for (int i = 0; i < (int) list.size(); ++i) {
-		auto const &s = list[i];
-		std::cout << std::setw(4) << s.a 
-			        << " + " << std::setw(4) << s.b
-			        << " = " << std::setw(4) << s.result() << "  "
-							<< dump(s.a_bits() + s.b_bits()) << ", " << dump(s.result_bits())
-							<< std::endl;
-	}
-
-	Sequences inputs;
-	Sequences expected;
-
-	for (int i = 0; i < (int) list.size(); ++i) {
-		auto const &s = list[i];
-		inputs.add(s.a_bits() + s.b_bits());
-		expected.add(s.result_bits());
-	}
+  Sequences inputs   = calc::inputs();
+  Sequences expected = calc::expected();
 
 	std::cout << "inputs size  : " << inputs.size() << "\n"
 	          << "expected size: " << expected.size() << std::endl;

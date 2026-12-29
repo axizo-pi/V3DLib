@@ -1,8 +1,14 @@
 #include "model.h"
 
-model::model(int n_size, int m_size) :
-	w1(n_size, m_size),
-	s_tmp(n_size)
+model::model(int input_size, int hidden_size, int output_size) :
+	w1(input_size, hidden_size),
+  z1(hidden_size),
+  bias1(hidden_size),
+  a1(hidden_size),
+  w2(hidden_size, output_size),
+  z2(output_size),
+  bias2(output_size),
+  a2(output_size)
 {
   w1.frand();
   w2.frand();
