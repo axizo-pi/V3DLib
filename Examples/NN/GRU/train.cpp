@@ -5,6 +5,7 @@
 #include "LibSettings.h"
 
 using namespace Log;
+using namespace gru;
 
 namespace {
 

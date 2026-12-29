@@ -683,3 +683,14 @@ void clip(Float::Ptr in, Float::Ptr out, Int N, Float clip_value) {
 }
 
 } // namespace kernel
+
+
+using namespace V3DLib;
+
+namespace {
+
+Settings _settings;
+
+}  // anon namespace
+
+Settings &settings() { return _settings; }

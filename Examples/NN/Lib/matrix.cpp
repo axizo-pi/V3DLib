@@ -9,11 +9,6 @@
 namespace qpu {
 namespace {
 
-Settings _settings;
-
-Settings &settings() { return _settings; }
-
-  
 void frand_array(Float::Array &rhs) {
   for (int i = 0; i < (int) rhs.size(); ++i) {
     rhs[i] = frand();

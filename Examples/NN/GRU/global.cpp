@@ -1,6 +1,6 @@
 #include "global.h"
 
-
+namespace gru {
 namespace settings {
 namespace {
 
@@ -26,3 +26,4 @@ const int         num_epochs = 4; //1; //1000;
 const int         max_limit  = 100; // -1;
 
 }  // namespace settings
+}  // namespace gru
