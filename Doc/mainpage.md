@@ -9,6 +9,7 @@ This documentation is by no means complete; I'm filling it in as I go, because
 This is for personal benefit only. Hopefully, this will benefit you too.
 
 ==========================
+
 Doxygen Wisdom
 --------------
 
@@ -42,6 +43,7 @@ Empirical observation:
 - '///' In code will be added to function comment.
 
 ==========================
+
 C++ Notes
 ---------
 
@@ -72,6 +74,7 @@ void run_qpu_kernel(KernelType &kernel) {
 ~~~
 
 ==========================
+
 Git Notes
 ---------
 
