@@ -41,14 +41,14 @@ int Sequences::cols() const {
 
 int Sequences::rows_16() const {
 	int ret = V3DLib::resize_16(rows());
-	warn << "rows: " << rows() << ", rows_16: " << ret;
+	//warn << "rows: " << rows() << ", rows_16: " << ret;
 	return ret;
 }
 
 
 int Sequences::cols_16() const {
 	int ret = V3DLib::resize_16(cols());
-	warn << "rows: " << cols() << ", cols_16: " << ret;
+	//warn << "rows: " << cols() << ", cols_16: " << ret;
 	return ret;
 }
 

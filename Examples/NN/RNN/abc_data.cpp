@@ -6,6 +6,7 @@
 #include "abc_data.h"
 
 using namespace std;
+using namespace qpu;
 
 namespace abc {
 namespace {
@@ -47,6 +48,28 @@ float labels[NumInputs][label_size] = {
   {0, 0, 1}
 };
 
+
+/**
+ * @brief get index of input vector with highest value
+ *
+ * Only the first 'num_inputs' values are evaluated, the rest are ignored.
+ */
+int max_index(qpu::vector const &v, int num_inputs) {
+  float maxm   = 0;
+  int   k      = 0;
+
+  for (int i = 0; i < num_inputs; ++i) {
+    float n = v[i];
+
+    if (maxm < n) {
+      maxm = n;
+      k = i;
+    }
+  }
+
+	return k;
+}
+
 }  // anon namespace
 
 
@@ -61,6 +84,24 @@ Sequences expected() {
   Sequences ret;
   ret.set((float *) labels, NumInputs, label_size);
   return ret;
+}
+
+
+/**
+ * @param num_inputs The number of input values to consider.
+ *                   Only the first 'num_inputs' values are evaluated, the rest are ignored
+ */
+void predict(qpu::vector const &input, model &k_model, int num_inputs) {
+  auto  result = k_model.forward(input);
+  int k = max_index(result, num_inputs);
+
+  switch (k) {
+    case 0: warn << "Image is of letter A."; break;
+    case 1: warn << "Image is of letter B."; break;
+    case 2: warn << "Image is of letter C."; break;
+
+    default: assert(false); break;
+  }
 }
 
 }  // namespace rnn

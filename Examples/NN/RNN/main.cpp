@@ -14,34 +14,12 @@
 #include "Support/basics.h"
 #include "Source/Functions.h"  // rotate
 #include "random.h"
+#include "QPUVectors.h"
 #include "abc_data.h"
 #include "calc.h"
 #include "CmdParameters.h"
 
 const int NumEpochs = 1000;
-
-struct QPUVectors: public std::vector<qpu::vector> {
-  using Parent = std::vector<qpu::vector>;
-
-  QPUVectors(int size, int vec_size) : Parent(size) {
-    for (int i = 0; i < size; ++i) {
-      (*this)[i].resize(vec_size, 1);
-    }
-	}
-
-	void set(Sequences const &seq) {
-		assert(size() == seq.size());
-		assert(!seq.empty());
-		int vec_size = (*this)[0].size();
-		assert(vec_size % 16 == 0);
-		assert(vec_size >= (int) (seq[0].size()));
-
-    for (int i = 0; i < (int) size(); ++i) {
-      (*this)[i].set(seq[i]);
-    }
-	}
-};
-
 
 CmdParameters params = {
   "RNN demo program",
@@ -130,49 +108,9 @@ void train(QPUVectors const &inputs, QPUVectors const &desired, model &k_model) 
     sum /= ((float) num_inputs);  // Take average
 
     if (epoch % epoch_step == 0) {
-      warn << "epoch: " << epoch << " ======== acc: " << fixed << (1 - sum)*100;
+      warn << "epoch: " << string::pad(epoch, 4) << " ======== acc: " << fixed << (1 - sum)*100;
     }
     epoch++;
-  }
-}
-
-
-/**
- * @brief get index of input vector with highest value
- *
- * Only the first 'num_inputs' values are evaluated, the rest are ignored.
- */
-int max_index(vector const &v, int num_inputs) {
-  float maxm   = 0;
-  int   k      = 0;
-
-  for (int i = 0; i < num_inputs; ++i) {
-    float n = v[i];
-
-    if (maxm < n) {
-      maxm = n;
-      k = i;
-    }
-  }
-
-	return k;
-}
-
-
-/**
- * @param num_inputs The number of input values to consider.
- *                   Only the first 'num_inputs' values are evaluated, the rest are ignored
- */
-void predict(vector const &input, model &k_model, int num_inputs) {
-  auto  result = k_model.forward(input);
-  int k = max_index(result, num_inputs);
-
-  switch (k) {
-    case 0: warn << "Image is of letter A."; break;
-    case 1: warn << "Image is of letter B."; break;
-    case 2: warn << "Image is of letter C."; break;
-
-    default: assert(false); break;
   }
 }
 
@@ -208,17 +146,8 @@ void do_tests() {
 
 
 void run_abc() {
-  auto rnn_inputs   = abc::inputs();
-  auto rnn_expected = abc::expected();
-
-	//
-	// Convert sequences to qpu vector
-	//
-  QPUVectors inputs(rnn_inputs.rows(), rnn_inputs.cols_16());
-  inputs.set(rnn_inputs);
-
-  QPUVectors desired(rnn_expected.rows(), rnn_expected.cols_16());
-  desired.set(rnn_expected);
+  QPUVectors inputs(abc::inputs());
+  QPUVectors desired(abc::expected());
 
 	//
 	// Run the model
@@ -229,9 +158,9 @@ void run_abc() {
 	//
 	// Check the results
 	//
-  predict(inputs[0], k_model, abc::NumInputs);
-  predict(inputs[1], k_model, abc::NumInputs);
-  predict(inputs[2], k_model, abc::NumInputs);
+	abc::predict(inputs[0], k_model, abc::NumInputs);
+	abc::predict(inputs[1], k_model, abc::NumInputs);
+	abc::predict(inputs[2], k_model, abc::NumInputs);
 }
 
 
